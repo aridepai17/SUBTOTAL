@@ -1,1 +1,83 @@
 @import "tailwindcss" source("../");
+
+:root {
+    color-scheme: light dark;
+    --ink: light-dark(#12100e, #000);
+    --brand: #8cff98;
+    --canvas: light-dark(#fff, var(--ink));
+    --surface: light-dark(#fff, #000);
+    --text: light-dark(var(--ink), #fff);
+    --line: var(--text);
+    --muted: light-dark(#2b3a2d, #aaa);
+    --hero: light-dark(var(--brand), var(--ink));
+    --action: light-dark(var(--ink), var(--brand));
+    --on-action: light-dark(var(--brand), var(--ink));
+    --shadow-ink: light-dark(var(--ink), #3f7a47);
+    --attention: #ffd23f;
+    --danger: #ff6b6b;
+    --radius-control: 5px;
+    --hard-shadow: 4px 4px 0 var(--shadow-ink);
+    --small-shadow: 2px 2px 0 var(--shadow-ink);
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+@theme inline {
+    --color-canvas: var(--canvas);
+    --color-surface: var(--surface);
+    --color-foreground: var(--text);
+    --color-muted: var(--muted);
+    --color-line: var(--line);
+    --color-action: var(--action);
+    --color-on-action: var(--on-action);
+    --color-attention: var(--attention);
+    --color-danger: var(--danger);
+    --shadow-hard: var(--hard-shadow);
+    --shadow-small: var(--small-shadow);
+    --font-sans: "DM Sans Variable", system-ui, sans-serif;
+}
+
+html,
+body {
+    background: var(--hero);
+    color: var(--text);
+    font-family: "DM Sans Variable", system-ui, sans-serif;
+}
+.display-title {
+    font-size: clamp(1.625rem, 8.25vw, 5rem);
+    line-height: 1.32;
+    font-weight: 850;
+    letter-spacing: -0.065em;
+}
+.display-title span {
+    display: inline-block;
+    padding: 0 0.16em 0.1em;
+    border-radius: var(--radius-control);
+    background: var(--action);
+    color: var(--on-action);
+    line-height: 1.16;
+}
+.theme-picker {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
+    box-shadow: var(--hard-shadow);
+}
+.theme-picker:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+}
+:focus-visible {
+    outline: 3px solid var(--action);
+    outline-offset: 5px;
+}

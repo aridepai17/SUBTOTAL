@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 1 verified in a clean Linux clone. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 2](#phase-2). |
+| Build status | Phase 2 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 3](#phase-3). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -100,13 +100,13 @@ Use query state for shareable non-sensitive view choices such as `?month=2026-12
 
 | Role | Light | Dark |
 |---|---|---|
-| Canvas / card | #FFFFFF / #FFFFFF | #12100E / #1F1C19 |
-| Text and main outlines | #12100E | #F2EFE8 |
-| Secondary copy | #2B3A2D | #B3ACA2 |
+| Canvas / card | #FFFFFF / #FFFFFF | #000000 / #000000 |
+| Text and main outlines | #12100E | #FFFFFF |
+| Secondary copy | #2B3A2D | #AAAAAA |
 | Brand and current selection | #8CFF98 with ink | #8CFF98 with ink |
 | Attention / danger | #FFD23F / #FF6B6B with ink | Same bright fills with ink |
 | Hard shadow | #12100E | #3F7A47 |
-| Hero | Green ground, ink highlight with green type | Dark ground, green highlight with ink type |
+| Hero | Green ground, ink highlight with green type | Pure black ground, green highlight with black type |
 
 Service keys are Netflix #FF6B6B, Spotify #62C6FF, Figma #FF9F5A, iCloud+ #FF9AD5, Duolingo #3FD0C9 and Prime #E6C79C.
 
@@ -169,7 +169,7 @@ Build from top to bottom. At 1280px the hero and calendar occupy roughly the fir
 
 ### A · Sign-in and callback
 
-- Desktop splits evenly. Put the mark at upper left, the sync pitch near centre, three slightly tilted tiles for 12, 16 and 31 below it, and the free-use note near the bottom. The dark variant uses charcoal on both halves with green emphasis. Phone shows logo, theme and form only.
+- Desktop splits evenly. Put the mark at upper left, the sync pitch near centre, three slightly tilted tiles for 12, 16 and 31 below it, and the free-use note near the bottom. The dark variant uses pure black on both halves with green emphasis. Phone shows logo, theme and form only.
 - Form order is heading, optionality note, official Google button, thin divider, labelled email, send-link action, Continue as guest, storage disclosure. Keep email editable after failure. Invalid input stays inline and focuses the field.
 - **Email.** Trim, validate, send once, then show the entered email, resend countdown and Change email. Respect the provider cooldown. Reopening a used or expired link offers a fresh request. A sent email never creates a logged-in state.
 - **Google.** Hand off to the provider. On denial or error return to the form, restore the intended internal destination and offer retry or guest access. Use the unmodified provider mark.
@@ -395,7 +395,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 
 - [x] [00 · Reference baseline](#phase-0) · `feature/reference`
 - [x] [01 · Project setup](#phase-1) · `feature/foundation`
-- [ ] [02 · Theme and type](#phase-2) · `feature/tokens`
+- [x] [02 · Theme and type](#phase-2) · `master`
 - [ ] [03 · Controls and overlays](#phase-3) · `feature/primitives`
 
 ### Data and calculations
@@ -779,3 +779,4 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Requirements prepared, all 11 SVGs inspected and sample arithmetic checked | No implementation yet | Phase 0, establish the visual baseline |
 | 28 Dec 2026 | Phase 0 passed reference and fixture checks. Gallery browser layout remains unverified. | feature/reference | Phase 1, project setup |
 | 28 Dec 2026 | Phase 1 passed frozen install, checks, build and four smoke tests using Chromium 158 via executable override | feature/foundation | Phase 2, theme and type |
+| 28 Dec 2026 | Phase 2 passed checks, build and eight browser tests. Reviewed both themes at all four widths. | master | Phase 3, controls and overlays |

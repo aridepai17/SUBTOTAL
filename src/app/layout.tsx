@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { beforePaint } from "../components/theme/preference";
+import "@fontsource-variable/dm-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,8 +11,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
-        <html lang="en">
-            <body className="bg-[#8cff98] text-[#12100e]">{children}</body>
+        <html lang="en" suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
+            </head>
+            <body>{children}</body>
         </html>
     );
 }

@@ -19,24 +19,25 @@
         "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
     },
     "dependencies": {
+        "@fontsource-variable/dm-sans": "6.0.0",
         "next": "16.5.3",
         "react": "19",
         "react-dom": "19"
     },
     "devDependencies": {
+        "@eslint/js": "10",
+        "@next/eslint-plugin-next": "16.5.3",
         "@playwright/test": "1",
         "@tailwindcss/postcss": "4",
         "@types/node": "24",
         "@types/react": "19",
         "@types/react-dom": "19",
         "eslint": "^10.17.0",
-        "@next/eslint-plugin-next": "16.5.3",
-        "typescript-eslint": "8",
-        "@eslint/js": "10",
         "postcss": "8",
         "prettier": "3",
         "tailwindcss": "4",
         "typescript": "5.9.3",
+        "typescript-eslint": "8",
         "vitest": "4"
     }
 }

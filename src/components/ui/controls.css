@@ -1,0 +1,134 @@
+.ui-action,
+.ui-link,
+.ui-switch,
+.ui-segments label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    min-width: 44px;
+    cursor: pointer;
+    font-weight: 700;
+}
+.ui-action,
+.ui-field input:not([type="radio"]),
+.ui-field select,
+.ui-segments,
+.ui-switch input {
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--text);
+    min-width: 0;
+}
+.ui-action {
+    padding: 8px 14px;
+    box-shadow: var(--hard-shadow);
+    min-width: 44px;
+}
+.ui-action[data-variant="primary"],
+.ui-segments label:has(:checked) {
+    background: var(--action);
+    color: var(--on-action);
+}
+.ui-action[data-variant="danger"] {
+    background: var(--danger);
+    color: var(--ink);
+}
+.ui-action[data-variant="text"],
+.ui-link {
+    background: transparent;
+    color: inherit;
+    border-color: transparent;
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+.ui-action:disabled,
+.ui-field :disabled,
+.ui-switch:has(:disabled),
+fieldset.ui-field:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ui-action {
+        transition:
+            transform 100ms ease-out,
+            box-shadow 100ms;
+    }
+    .ui-action:enabled:hover {
+        transform: translateY(-1px);
+    }
+    .ui-action:enabled:active {
+        transform: translate(4px, 4px);
+        box-shadow: none;
+    }
+}
+.ui-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    font-weight: 700;
+}
+.ui-field small {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+}
+.ui-field small:empty {
+    display: none;
+}
+.ui-field small[role="alert"] {
+    color: light-dark(#a00000, var(--danger));
+}
+.ui-field [aria-invalid="true"] {
+    border-color: light-dark(#a00000, var(--danger)) !important;
+}
+.ui-field input:not([type="radio"]),
+.ui-field select {
+    width: 100%;
+    min-height: 46px;
+    padding: 8px 10px;
+    font-weight: 500;
+}
+.ui-segments {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 3px;
+    margin-top: 6px;
+}
+.ui-segments label {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    border-radius: 3px;
+}
+.ui-segments label:has(:focus-visible) {
+    outline: 3px solid var(--action);
+    outline-offset: 3px;
+}
+.ui-switch input {
+    appearance: none;
+    width: 46px;
+    height: 26px;
+    border-radius: 30px;
+    cursor: pointer;
+}
+.ui-switch input:before {
+    content: "";
+    display: block;
+    width: 16px;
+    height: 16px;
+    margin: 3px;
+    border-radius: 50%;
+    background: var(--text);
+}
+.ui-switch input:checked {
+    background: var(--brand);
+}
+.ui-switch input:checked:before {
+    transform: translateX(20px);
+    background: var(--ink);
+}

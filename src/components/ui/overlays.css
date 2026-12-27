@@ -1,0 +1,131 @@
+.ui-menu,
+.ui-modal {
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
+    z-index: 51;
+}
+.ui-menu {
+    min-width: 180px;
+    padding: 4px;
+}
+.ui-menu [role="menuitem"] {
+    padding: 10px;
+    min-height: 44px;
+    cursor: pointer;
+}
+.ui-menu [data-highlighted] {
+    background: var(--action);
+    color: var(--on-action);
+    outline: none;
+}
+.ui-menu [data-disabled] {
+    opacity: 0.5;
+}
+.ui-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: #0009;
+}
+.ui-modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(540px, calc(100% - 32px));
+    height: fit-content;
+    max-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+}
+.ui-modal h2 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+.ui-modal p {
+    color: var(--muted);
+    font-size: 14px;
+}
+.ui-modal-head,
+.ui-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 24px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+.ui-modal-head > div {
+    flex: 1;
+}
+.ui-modal-body {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px 24px 24px;
+}
+.ui-actions {
+    justify-content: flex-end;
+    border-top: 2px solid;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.ui-confirm {
+    z-index: 53;
+    width: min(420px, calc(100% - 32px));
+    padding: 24px;
+    gap: 12px;
+}
+.ui-shade:has(+ .ui-confirm) {
+    z-index: 52;
+}
+.ui-confirm .ui-actions {
+    padding: 16px 0 4px;
+    border: 0;
+}
+@media (max-width: 767px) {
+    .ui-editor {
+        top: auto;
+        bottom: var(--keyboard, 0px);
+        width: 100%;
+        max-height: min(90dvh, var(--visible-height, 90dvh));
+        border-radius: 10px 10px 0 0;
+    }
+    .ui-modal-head,
+    .ui-actions {
+        padding-inline: 16px;
+    }
+    .ui-modal-body {
+        padding-inline: 16px;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ui-modal {
+        animation: enter-dialog 160ms ease-out;
+    }
+    .ui-shade {
+        animation: enter-shade 160ms ease-out;
+    }
+    @media (max-width: 767px) {
+        .ui-editor {
+            animation: enter-sheet 220ms ease-out;
+        }
+    }
+}
+@keyframes enter-dialog {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+}
+@keyframes enter-sheet {
+    from {
+        transform: translateY(100%);
+    }
+}
+@keyframes enter-shade {
+    from {
+        opacity: 0;
+    }
+}

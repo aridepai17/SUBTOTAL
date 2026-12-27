@@ -1,0 +1,108 @@
+{
+  "today": "2026-12-27",
+  "timeZone": "Asia/Kolkata",
+  "currency": "USD",
+  "plans": [
+    {
+      "name": "Netflix",
+      "category": "Entertainment",
+      "anchor": "2026-07-12",
+      "cycle": "monthly",
+      "trial": false,
+      "prices": [
+        {
+          "start": "2026-07-12",
+          "minor": 1549
+        }
+      ]
+    },
+    {
+      "name": "Spotify",
+      "category": "Entertainment",
+      "anchor": "2026-07-16",
+      "cycle": "monthly",
+      "trial": false,
+      "prices": [
+        {
+          "start": "2026-07-16",
+          "minor": 1099
+        },
+        {
+          "start": "2026-10-01",
+          "minor": 1199
+        }
+      ]
+    },
+    {
+      "name": "Figma",
+      "category": "Work",
+      "anchor": "2026-08-22",
+      "cycle": "monthly",
+      "trial": false,
+      "prices": [
+        {
+          "start": "2026-08-22",
+          "minor": 1200
+        },
+        {
+          "start": "2026-11-01",
+          "minor": 1500
+        }
+      ]
+    },
+    {
+      "name": "iCloud+",
+      "category": "Storage",
+      "anchor": "2026-07-31",
+      "cycle": "monthly",
+      "trial": false,
+      "prices": [
+        {
+          "start": "2026-07-31",
+          "minor": 299
+        }
+      ]
+    },
+    {
+      "name": "Duolingo Max",
+      "category": "Education",
+      "anchor": "2027-01-02",
+      "cycle": "monthly",
+      "trial": true,
+      "prices": [
+        {
+          "start": "2027-01-02",
+          "minor": 2999
+        }
+      ]
+    },
+    {
+      "name": "Amazon Prime",
+      "category": "Entertainment",
+      "anchor": "2027-01-14",
+      "cycle": "yearly",
+      "trial": false,
+      "prices": [
+        {
+          "start": "2026-12-27",
+          "minor": 13900
+        }
+      ]
+    }
+  ],
+  "expectedMinor": {
+    "elapsed": 4248,
+    "remaining": 299,
+    "next30": 21446,
+    "annual": 68464,
+    "monthly": 5705,
+    "history": [
+      2947,
+      4147,
+      4147,
+      4247,
+      4547,
+      4547
+    ]
+  }
+}

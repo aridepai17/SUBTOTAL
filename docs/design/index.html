@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subtotal · Reference gallery</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#12100e;color:#f2efe8;font:16px system-ui}header{padding:18px 4vw;border-bottom:2px solid;display:flex;align-items:center;gap:14px;flex-wrap:wrap}strong{background:#8cff98;color:#12100e;padding:6px 10px;font-size:20px}select,button{font:inherit;max-width:100%;padding:10px;border:2px solid;border-radius:5px;box-shadow:3px 3px #3f7a47}button{cursor:pointer;background:#8cff98}main{padding:0 4vw}section{overflow:auto;height:74vh;background:#292622;border:2px solid #b3aca2}img{display:block;margin:auto;max-width:100%}img.native{max-width:none}p{line-height:1.5}</style>
+<header><strong>Subtotal</strong>Phase 0 / Reference gallery<select aria-label="Capture"></select><button>Native width</button></header>
+<main><p aria-live="polite"></p><section tabindex="0" aria-label="Scrollable design capture"><img></section></main>
+<script>
+const frames=[
+  {
+    "file": "frames/landing-dark.svg",
+    "source": "Subscription Tracker -.svg",
+    "route": "/",
+    "width": 1280,
+    "height": 5394,
+    "theme": "dark",
+    "note": "July history and expanded FAQ",
+    "fixture": "demo",
+    "sha256": "480de0b35bc965ed30e511231442d6d8c7f2fa32f2636274a4a4f5944e2cee18"
+  },
+  {
+    "file": "frames/landing-light.svg",
+    "source": "Subscription Tracker --1.svg",
+    "route": "/",
+    "width": 1280,
+    "height": 5394,
+    "theme": "light",
+    "note": "December with elapsed and upcoming totals",
+    "fixture": "demo",
+    "sha256": "a08c97c03a702eac587cf2e4b6e992f449043c1fae53ccf618ba2ebc2d01f36e"
+  },
+  {
+    "file": "frames/sign-in.svg",
+    "source": "Subscription Tracker -/sign-in.svg",
+    "route": "/sign-in",
+    "width": 1280,
+    "height": 1080,
+    "theme": "dark",
+    "note": "Split form. Replace preview login and green dark panel per A.",
+    "fixture": "layout",
+    "sha256": "a5bc1c2d00d62b05b00359ecac46904a2522122607174cbb7e1b621e1118d6e7"
+  },
+  {
+    "file": "frames/calendar-empty.svg",
+    "source": "Subscription Tracker -/app.svg",
+    "route": "/app",
+    "width": 1280,
+    "height": 1080,
+    "theme": "dark",
+    "note": "Empty grid. Hide zero totals and legend per C.",
+    "fixture": "layout",
+    "sha256": "c77723da9b38af9e4e5cd2cc2f4d67baef7c46ee7ef112e9da9396da7f9b90d1"
+  },
+  {
+    "file": "frames/list-empty.svg",
+    "source": "Subscription Tracker -/app/subscriptions.svg",
+    "route": "/app/subscriptions",
+    "width": 1280,
+    "height": 1080,
+    "theme": "dark",
+    "note": "No records. Add and import actions.",
+    "fixture": "layout",
+    "sha256": "0bd801ed3bc82ac735aa148234787ec54ae2d8f7ce0507aa8bbd4203827557be"
+  },
+  {
+    "file": "frames/insights-empty.svg",
+    "source": "Subscription Tracker -/app/insights.svg",
+    "route": "/app/insights",
+    "width": 1280,
+    "height": 1080,
+    "theme": "dark",
+    "note": "Low history. Include Add per I.",
+    "fixture": "layout",
+    "sha256": "ab944e1ee6ec17692316adeb31e3e9162d4929d20294dad0954f89d06779cc23"
+  },
+  {
+    "file": "frames/settings.svg",
+    "source": "Subscription Tracker -/app/settings.svg",
+    "route": "/app/settings",
+    "width": 1280,
+    "height": 1392,
+    "theme": "dark",
+    "note": "Use real counts and sync state. Three days is a saved override.",
+    "fixture": "layout",
+    "sha256": "47a19756b07c9e12d4af7d6412b9ec4bdd107a37fbeb934f28be3f210389f38b"
+  },
+  {
+    "file": "frames/landing-mobile.svg",
+    "source": "subtotal.svg",
+    "route": "/",
+    "width": 455,
+    "height": 6014,
+    "theme": "dark",
+    "note": "Returning CTA and closed FAQ. Use geometry only for date-dependent content.",
+    "fixture": "layout",
+    "sha256": "84acf06a3b367e70e85630cc392de034a885aee48cb30f80da20de1f60d71982"
+  },
+  {
+    "file": "frames/list-tablet.svg",
+    "source": "subtotal-1.svg",
+    "route": "/app/subscriptions",
+    "width": 851,
+    "height": 738,
+    "theme": "dark",
+    "note": "One active Spotify plan. Avoid duplicate Add controls.",
+    "fixture": "single",
+    "sha256": "6538b239512f45a9d8cd01751878d9e02a4f084fbfc943d5532c55e0b745c955"
+  },
+  {
+    "file": "frames/calendar-tablet.svg",
+    "source": "subtotal-2.svg",
+    "route": "/app",
+    "width": 851,
+    "height": 1108,
+    "theme": "dark",
+    "note": "Spotify due today. Keep bottom navigation clear of the final week.",
+    "fixture": "single",
+    "sha256": "2d034eb7fe119513856929361bc8d337ebdadb159a32bb91438186efa6eabe50"
+  },
+  {
+    "file": "frames/insights-tablet.svg",
+    "source": "subtotal-3.svg",
+    "route": "/app/insights",
+    "width": 851,
+    "height": 738,
+    "theme": "dark",
+    "note": "Low history with Add action.",
+    "fixture": "single",
+    "sha256": "1894234651454f55ac5361a3bb9bf0352287b1acfb8e44cc13b0306946be8f3b"
+  }
+]
+
+const pick=document.querySelector('select'),image=document.querySelector('img'),button=document.querySelector('button')
+frames.forEach((f,i)=>pick.add(new Option((i+1)+' · '+f.file.slice(7,-4),i)))
+function render(){
+ const f=frames[pick.selectedIndex]
+ image.src=f.file
+ image.alt=f.route+' '+f.note
+ document.querySelector('p').textContent=[f.route,f.width+' × '+f.height,f.theme,f.fixture,f.note].join('  ·  ')
+ image.parentNode.scrollTo(0,0)
+}
+pick.onchange=render
+button.onclick=()=>button.textContent=image.classList.toggle('native')?'Fit width':'Native width'
+render()
+</script></html>

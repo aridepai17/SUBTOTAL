@@ -1,0 +1,30 @@
+{
+  "today": "2026-12-28",
+  "timeZone": "Asia/Kolkata",
+  "currency": "USD",
+  "plans": [
+    {
+      "name": "Spotify",
+      "category": "Entertainment",
+      "anchor": "2026-12-28",
+      "cycle": "monthly",
+      "trial": false,
+      "prices": [
+        {
+          "start": "2026-12-28",
+          "minor": 1199
+        }
+      ]
+    }
+  ],
+  "expectedMinor": {
+    "elapsed": 0,
+    "remaining": 1199,
+    "next30": 1199,
+    "annual": 14388,
+    "monthly": 1199,
+    "history": [
+      1199
+    ]
+  }
+}

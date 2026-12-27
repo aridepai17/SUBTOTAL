@@ -293,7 +293,7 @@ Subtotal has no bank feed. Use “Paid so far” with a nearby explanation that 
 | Range total and mean | Sum scheduled monthly events, divide by known months including genuine zero months. Label incomplete coverage |
 | Savings preview | Sum selected active annual equivalents. Display as a rate estimate without implying a refund |
 
-**Currency decision.** Start with one currency per workspace, initially USD for the example. Support INR for a new personal list. Use integer minor units and currency-specific precision. Lock currency while records exist, explain why, and never reinterpret dollars as rupees. Require a matching currency for merge. A confirmed replacement can adopt the backup currency. Mixed-currency exchange rates are deferred.
+**Currency decision.** Start with one currency per workspace, initially USD for the example. Offer USD, EUR, JPY, GBP, CNY, CHF, AUD, CAD, HKD, SGD and INR for a new personal list. The first ten follow the [BIS April 2025 foreign exchange turnover survey](https://www.bis.org/statistics/rpfx25_fx.htm), a proxy for international coverage. Use ISO codes in selectors to distinguish dollar currencies. Parse with `priceInput(workspace.currency)`. JPY accepts whole yen only. Other supported currencies accept up to two decimal places with a comma or period and no grouping separators. Use integer minor units and currency-specific precision. Lock currency while records exist, explain why, and never reinterpret dollars as rupees. Require a matching currency for merge. A confirmed replacement can adopt the backup currency. Mixed-currency exchange rates are deferred.
 
 ### Generate occurrences
 

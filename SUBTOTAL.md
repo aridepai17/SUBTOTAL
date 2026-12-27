@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 2 verified in Linux Chromium. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 3](#phase-3). |
+| Build status | Phase 3 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 4](#phase-4). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -396,7 +396,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [00 · Reference baseline](#phase-0) · `feature/reference`
 - [x] [01 · Project setup](#phase-1) · `feature/foundation`
 - [x] [02 · Theme and type](#phase-2) · `master`
-- [ ] [03 · Controls and overlays](#phase-3) · `feature/primitives`
+- [x] [03 · Controls and overlays](#phase-3) · `feature/primitives`
 
 ### Data and calculations
 
@@ -780,3 +780,4 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 0 passed reference and fixture checks. Gallery browser layout remains unverified. | feature/reference | Phase 1, project setup |
 | 28 Dec 2026 | Phase 1 passed frozen install, checks, build and four smoke tests using Chromium 158 via executable override | feature/foundation | Phase 2, theme and type |
 | 28 Dec 2026 | Phase 2 passed checks, build and eight browser tests. Reviewed both themes at all four widths. | master | Phase 3, controls and overlays |
+| 28 Dec 2026 | Phase 3 passed 3 unit and 13 Chromium tests, including nested keyboard dismissal and Undo. Verify real mobile keyboards separately. | feature/primitives | Phase 4, domain contracts |

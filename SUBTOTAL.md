@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 0 verified. Application setup pending. |
-| Start here | Read the first visit below, then begin [Phase 1](#phase-1). |
+| Build status | Phase 1 verified in a clean Linux clone. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 2](#phase-2). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -394,7 +394,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 ### Foundation
 
 - [x] [00 · Reference baseline](#phase-0) · `feature/reference`
-- [ ] [01 · Project setup](#phase-1) · `feature/foundation`
+- [x] [01 · Project setup](#phase-1) · `feature/foundation`
 - [ ] [02 · Theme and type](#phase-2) · `feature/tokens`
 - [ ] [03 · Controls and overlays](#phase-3) · `feature/primitives`
 
@@ -778,3 +778,4 @@ Do not mark visual verification complete based on a successful build. Before a r
 |---|---|---|---|
 | 28 Dec 2026 | Requirements prepared, all 11 SVGs inspected and sample arithmetic checked | No implementation yet | Phase 0, establish the visual baseline |
 | 28 Dec 2026 | Phase 0 passed reference and fixture checks. Gallery browser layout remains unverified. | feature/reference | Phase 1, project setup |
+| 28 Dec 2026 | Phase 1 passed frozen install, checks, build and four smoke tests using Chromium 158 via executable override | feature/foundation | Phase 2, theme and type |

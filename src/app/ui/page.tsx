@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import ThemePicker from "../../components/theme/ThemePicker";
 import ReceiptMark from "../../components/ReceiptMark";
 import {
@@ -50,8 +51,15 @@ function Editor({
     async function submit(e: FormEvent) {
         e.preventDefault();
         if (pending) return;
-        showErrors(true);
-        if (invalidName || invalidAmount || !draft.date) return;
+        if (invalidName || invalidAmount || !draft.date) {
+            flushSync(() => showErrors(true));
+            const first = e.currentTarget.querySelector<HTMLElement>(
+                '[aria-invalid="true"]',
+            );
+            first?.focus();
+            first?.scrollIntoView({ block: "center" });
+            return;
+        }
         setPending(true);
         // Simulate latency only in this isolated controls preview.
         await new Promise((resolve) => setTimeout(resolve, 650));

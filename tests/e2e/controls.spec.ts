@@ -66,3 +66,19 @@ for (const action of ["Cancel", "Save changes"]) {
             .toBeFalsy();
     });
 }
+
+test("phone validation focuses the first remaining error", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 560 });
+    await page.getByText("Edit example").click();
+    const name = page.getByLabel("Service");
+    const amount = page.getByLabel("Amount");
+    await name.clear();
+    await amount.clear();
+    await page.getByText("Save changes").click();
+    await expect(name).toBeFocused();
+    await expect(name).toBeInViewport();
+    await name.fill("Music");
+    await page.getByText("Save changes").click();
+    await expect(amount).toBeFocused();
+    await expect(amount).toBeInViewport();
+});

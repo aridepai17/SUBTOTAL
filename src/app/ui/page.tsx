@@ -12,7 +12,7 @@ import {
     Switch,
     TextLink,
 } from "../../components/ui/controls";
-import { ResponsiveDialog, Menu } from "../../components/ui/overlays";
+import { ResponsiveDialog, Menu, useDialogHistory } from "../../components/ui/overlays";
 import {
     Banner,
     EmptyState,
@@ -21,6 +21,7 @@ import {
     Toast,
 } from "../../components/ui/feedback";
 
+const editorKey = "preview-editor";
 const initial = {
     name: "Spotify",
     amount: "11.99",
@@ -58,6 +59,7 @@ function Editor({
     }
     return (
         <ResponsiveDialog
+            historyKey={editorKey}
             open
             title="Edit example"
             description="Changes last until you reload this preview."
@@ -125,7 +127,7 @@ function Editor({
 export default function Preview() {
     const [value, set] = useState(initial);
     const [previous, remember] = useState<Draft | null>(null);
-    const [editing, edit] = useState(false);
+    const [editing, edit] = useDialogHistory(editorKey);
     const [state, change] = useState("Ready");
     return (
         <main className="min-h-dvh bg-canvas text-foreground">

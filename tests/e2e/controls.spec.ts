@@ -46,3 +46,23 @@ test("menu changes preview state and retry restores it", async ({ page }) => {
     await page.getByText("Try again").click();
     await expect(page.getByText("Edit example")).toBeVisible();
 });
+
+for (const action of ["Cancel", "Save changes"]) {
+    test("Forward reopens the editor after " + action, async ({ page }) => {
+        await page.getByText("Edit example").click();
+        const service = page.getByLabel("Service");
+        if (action !== "Cancel") await service.fill("Saved plan");
+        await page.getByRole("button", { name: action, exact: true }).click();
+        await expect(service).toHaveCount(0);
+        await expect
+            .poll(() => page.evaluate(() => history.state?.subtotalDialog))
+            .toBeFalsy();
+        await page.goForward();
+        await expect(service).toHaveValue(action === "Cancel" ? "Spotify" : "Saved plan");
+        await page.goBack();
+        await expect(service).toHaveCount(0);
+        await expect
+            .poll(() => page.evaluate(() => history.state?.subtotalDialog))
+            .toBeFalsy();
+    });
+}

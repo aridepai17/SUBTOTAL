@@ -93,7 +93,26 @@ export function Confirm({
         </Dialog.Root>
     );
 }
+// The route stays mounted after the editor closes and can handle Forward.
+export function useDialogHistory(key: string) {
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+        function restore() {
+            if (history.state?.subtotalDialog === key) setOpen(true);
+        }
+        restore();
+        window.addEventListener("popstate", restore);
+        return () => window.removeEventListener("popstate", restore);
+    }, [key]);
+    function edit(next: boolean) {
+        if (!next && history.state?.subtotalDialog === key) history.back();
+        setOpen(next);
+    }
+    return [open, edit] as const;
+}
+
 type Props = {
+    historyKey: string;
     open: boolean;
     onClose: () => void;
     dirty?: boolean;
@@ -105,6 +124,7 @@ type Props = {
 };
 
 export function ResponsiveDialog({
+    historyKey,
     open,
     onClose,
     dirty = false,
@@ -153,29 +173,30 @@ export function ResponsiveDialog({
     useEffect(() => {
         if (!open) return;
         const previous = document.activeElement;
-        const token = crypto.randomUUID();
+
         let active = true;
         function arm() {
-            history.pushState({ subtotalDialog: token }, "", location.href);
+            history.pushState({ subtotalDialog: historyKey }, "", location.href);
         }
         function back() {
+            if (history.state?.subtotalDialog === historyKey) return;
             arm();
             latest.current();
         }
         queueMicrotask(() => {
-            if (active) arm();
+            if (active && history.state?.subtotalDialog !== historyKey) arm();
         });
         window.addEventListener("popstate", back);
         return () => {
             active = false;
             window.removeEventListener("popstate", back);
-            if (history.state?.subtotalDialog === token) history.back();
+
             if (previous instanceof HTMLElement)
                 requestAnimationFrame(() => {
                     if (!document.querySelector(".ui-editor")) previous.focus();
                 });
         };
-    }, [open]);
+    }, [open, historyKey]);
     return (
         <Dialog.Root
             open={open}

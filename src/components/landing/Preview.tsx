@@ -56,7 +56,15 @@ export function Preview({ workspace = demo.workspace }: { workspace?: Workspace 
         select(date === selected ? null : date);
     }
     return (
-        <div className="preview">
+        <div
+            className="preview"
+            onKeyDown={(event) => {
+                if (event.key === "Escape" && selected && !event.defaultPrevented) {
+                    event.preventDefault();
+                    select(null);
+                }
+            }}
+        >
             <div className="preview-bar">
                 <h2 id="calendar" tabIndex={-1}>
                     The calendar
@@ -89,8 +97,6 @@ export function Preview({ workspace = demo.workspace }: { workspace?: Workspace 
                                 onClick={() => {
                                     toggle(!!i);
                                     select(null);
-                                    if (i) setMonth(today.slice(0, 7));
-                                    if (i) setCursor(today);
                                 }}
                             >
                                 {name}

@@ -459,3 +459,39 @@ test("sample detail returns to the originating calendar view", async ({ page }) 
     await expect(page).toHaveURL(/view=upcoming/);
     await expect(row).toBeFocused();
 });
+
+test("full editor retains a historical date when the amount returns to the latest price", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 750 });
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const seed = demo.workspace.plans.find((p) => p.name === "Spotify")!;
+    await save(page, put(w, "Spotify", { ...seed, workspaceId: w.id }));
+    await page.goto("/app/subscriptions/" + seed.id);
+    await page.getByRole("button", { name: "Edit subscription" }).click();
+    const amount = page.getByLabel(/Monthly price/);
+    const date = page.getByLabel("Price effective date");
+    await amount.fill("12");
+    await date.fill("2026-08-01");
+    await amount.fill("11.99");
+    await expect(date).toHaveValue("2026-08-01");
+    await date.fill("");
+    await expect(date).toHaveCount(0);
+    await amount.fill("12");
+    await date.fill("2026-08-01");
+    await amount.fill("11.99");
+    await page.getByText("Save changes").click();
+    const confirm = page.getByLabel("Confirm historical correction");
+    await expect(confirm).toBeFocused();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Review 2 earlier charges");
+    await expect(dialog).toContainText("2026-08-16 · $10.99 → $11.99");
+    await expect(dialog).toContainText("2026-09-16 · $10.99 → $11.99");
+    await confirm.check();
+    await page.getByText("Save changes").click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".plan-stats")).toContainText("$70.94");
+    await expect(page.locator(".plan-prices")).toContainText("2026-10-01");
+});

@@ -3,12 +3,17 @@ import { useState, useRef, useContext, type FormEvent } from "react";
 import {
     currency,
     cycle,
-    priceInput,
     type Plan,
     type Workspace,
     type Command,
 } from "../../domain/schema";
-import { FieldIssue, prepare, startDraft, type Draft } from "../../domain/plan-editor";
+import {
+    FieldIssue,
+    hasPriceEdit,
+    prepare,
+    startDraft,
+    type Draft,
+} from "../../domain/plan-editor";
 import { applyCommand, exportDraft, StorageFailure } from "../../data/guest";
 import { RevisionConflict, DuplicatePlan } from "../../data/mutations";
 import { useAddGuard } from "../calendar/AddDialog";
@@ -84,11 +89,7 @@ export function PlanForm(props: Props) {
                 change({ [key]: e.target.value }),
         };
     }
-    const changed =
-        props.priceOnly ||
-        (old &&
-            priceInput(w.currency).safeParse(d.amount).data !==
-                old.prices.at(-1)!.amountMinor);
+    const changed = old && hasPriceEdit(d, old, props.priceOnly);
     let preview: ReturnType<typeof prepare> | undefined;
     let problem: FieldIssue | undefined;
     if (details) {

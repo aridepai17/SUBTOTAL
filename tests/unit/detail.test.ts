@@ -40,3 +40,38 @@ test("a correction stops at the next price and keeps subsequent renewals", () =>
         1099, 1400,
     ]);
 });
+
+test("full editor applies a dated correction equal to the latest price", () => {
+    const draft = startDraft(w, today, today, p);
+    const result = prepare(
+        w,
+        { ...draft, effective: "2026-08-01" },
+        today,
+        { id: p.id, createdAt: p.createdAt },
+        p,
+    );
+    expect(result.affected.map((r) => r.date)).toEqual(["2026-08-16", "2026-09-16"]);
+    expect(result.record.prices).toEqual([
+        { effectiveFrom: "2026-07-16", amountMinor: 1099 },
+        { effectiveFrom: "2026-08-01", amountMinor: 1199 },
+        { effectiveFrom: "2026-10-01", amountMinor: 1199 },
+    ]);
+    expect(planDetail(w, result.record, today).total).toBe(7094);
+});
+
+test("dated edits compare the price at the effective date in both editors", () => {
+    const draft = startDraft(w, today, today, p);
+    const identity = { id: p.id, createdAt: p.createdAt };
+    const same = { ...draft, effective: "2026-08-01", amount: "10.99" };
+    for (const priceOnly of [false, true]) {
+        expect(() => prepare(w, same, today, identity, p, priceOnly)).toThrow(
+            "Enter a different price for this date.",
+        );
+    }
+    expect(() =>
+        prepare(w, { ...draft, effective: "2026-07-01" }, today, identity, p),
+    ).toThrow(/effective/);
+    const renamed = prepare(w, { ...draft, name: "Spotify Plus" }, today, identity, p);
+    expect(renamed.record.prices).toEqual(p.prices);
+    expect(renamed.affected).toEqual([]);
+});

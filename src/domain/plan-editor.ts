@@ -49,6 +49,13 @@ export function startDraft(w: Workspace, date: string, today: string, old?: Plan
     };
 }
 export type Draft = ReturnType<typeof startDraft>;
+export function hasPriceEdit(d: Draft, old: Plan, priceOnly = false) {
+    return (
+        priceOnly ||
+        d.effective !== "" ||
+        priceInput(d.currency).safeParse(d.amount).data !== old.prices.at(-1)!.amountMinor
+    );
+}
 export class FieldIssue extends Error {
     constructor(
         readonly field: keyof Draft,
@@ -141,7 +148,7 @@ export function prepare(
                 previous = date;
         }
     }
-    const changing = old && (priceOnly || prices.at(-1)!.amountMinor !== amountMinor);
+    const changing = old && hasPriceEdit(d, old, priceOnly);
     if (changing) {
         if (
             !billingDate.safeParse(d.effective).success ||
@@ -151,7 +158,8 @@ export function prepare(
                 "effective",
                 "Choose an effective date on or after the first recorded price date.",
             );
-        if (priceOnly && priceOn(old, d.effective) === amountMinor)
+        // The first price can move earlier when rescheduling an unbilled plan.
+        if (priceOn({ ...old, prices }, d.effective) === amountMinor)
             throw new FieldIssue("amount", "Enter a different price for this date.");
         prices = [
             ...prices.filter((p) => p.effectiveFrom !== d.effective),

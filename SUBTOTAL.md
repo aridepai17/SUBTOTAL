@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 5 verified on Linux. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 6](#phase-6). |
+| Build status | Phase 6 verified on Linux. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 7](#phase-7). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -402,7 +402,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 
 - [x] [04 · Domain contracts](#phase-4) · `master`
 - [x] [05 · Billing engine](#phase-5) · `feature/recurrence`
-- [ ] [06 · Totals and forecasts](#phase-6) · `feature/totals`
+- [x] [06 · Totals and forecasts](#phase-6) · `feature/totals`
 - [ ] [07 · Local workspace](#phase-7) · `feature/guest-storage`
 
 ### First complete guest journey
@@ -783,6 +783,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 3 passed 3 unit and 13 Chromium tests, including nested keyboard dismissal and Undo. Verify real mobile keyboards separately. | feature/primitives | Phase 4, domain contracts |
 | 28 Dec 2026 | Phase 4 passed reference checks, 40 unit tests, production build and 16 browser tests. | master | Phase 5, billing engine |
 | 28 Dec 2026 | Phase 5 passed 84 unit tests, reference checks, production build and 16 Chromium tests. | feature/recurrence | Phase 6, totals and forecasts |
+| 28 Dec 2026 | Phase 6 passed 109 unit and 18 Chromium tests, production build and reference checks. | feature/totals | Phase 7, local workspace |
 
 ### Phase 4 handoff
 
@@ -797,3 +798,9 @@ After a GitHub merge, switch to master and fast-forward from origin/master befor
 Use `occurrences(workspace, { from, until })` for date windows and `upcomingCharges(workspace, clock)` for the rolling 30 days. The optional clock returns a Date. The end date is exclusive. Read `statusOn(plan, date)` and `priceOn(plan, date)` from validated plans. Status can be scheduled before the first segment or inactive in a gap. A missing effective price throws.
 
 Use `watchBillingDay(timeZone, notify)` when building the workspace provider. It reports the initial date and changes. Call its cleanup function when unmounting or changing timezones. Keep aggregate selector logic in Phase 6. Do not generate a second payment schedule.
+
+### Phase 6 handoff
+
+Use `monthTotals`, `upcomingTotals`, `rangeTotals` and `landingSummary` from `src/domain/totals.ts`. Unknown months are null. A partial tracking month contributes once to the mean. The sample card uses the fixed December 27 clock until the live demo phase.
+
+Use `forecast` and `savings` from `src/domain/forecasts.ts` for active annual rates and hypothetical savings. Category projections distribute leftover minor units by largest remainder. Keep actual renewal totals separate from annualized estimates.

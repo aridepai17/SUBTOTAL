@@ -86,7 +86,14 @@ test("empty guest hides zero summaries and preserves a read-only sample boundary
 test("Tab follows the compact summary, grid and charge list", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 720 });
     await page.goto("/app?sample=1");
-    await page.getByRole("link", { name: "Review Duolingo Max" }).focus();
+    // Screen restores initial focus on an animation frame. Wait for it
+    // before starting the keyboard sequence from the page heading.
+    await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeFocused();
+    await page.keyboard.press("Tab");
+    const returnButton = page.getByRole("button", { name: "Return to my calendar" });
+    await expect(returnButton).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Review Duolingo Max" })).toBeFocused();
     for (const name of [
         "Month",
         "Next 30 days",

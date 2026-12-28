@@ -1,3 +1,4 @@
+import { eligible } from "../domain/manage";
 import { matchesPlan } from "../domain/plan-editor";
 import {
     command,
@@ -58,6 +59,36 @@ export function applyLocal(current: Workspace, input: Command): Workspace {
             next.plans = current.plans.slice();
             if (index < 0) next.plans.push(updated);
             else next.plans[index] = updated;
+            break;
+        }
+        case "managePlans": {
+            const ids = new Set(c.ids);
+            const targets = current.plans.filter((p) => ids.has(p.id));
+            if (
+                targets.length !== ids.size ||
+                targets.some((p) => !eligible(p, c.action, c.date))
+            )
+                throw new RevisionConflict(current);
+            next.plans = current.plans.flatMap((p) => {
+                if (!ids.has(p.id)) return [p];
+                if (c.action === "Delete") return [];
+                const lifecycle = p.lifecycle.slice();
+                if (c.action === "Pause") {
+                    const end = lifecycle.find((b) => b.startsOn > c.date)?.startsOn;
+                    lifecycle.push({ kind: "paused", startsOn: c.date, endsBefore: end });
+                    lifecycle.sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+                } else {
+                    const i = lifecycle.findIndex(
+                        (b) =>
+                            b.kind === "paused" &&
+                            b.startsOn <= c.date &&
+                            (!b.endsBefore || b.endsBefore > c.date),
+                    );
+                    if (lifecycle[i].startsOn === c.date) lifecycle.splice(i, 1);
+                    else lifecycle[i] = { ...lifecycle[i], endsBefore: c.date };
+                }
+                return [{ ...p, lifecycle, revision: next.revision }];
+            });
             break;
         }
         case "deletePlan":

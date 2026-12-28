@@ -64,6 +64,16 @@ export const command = z
             initializeCurrency: z.boolean().optional(),
             confirmDuplicate: z.boolean().optional(),
         }),
+        z.strictObject({
+            ...envelope,
+            type: z.literal("managePlans"),
+            action: z.enum(["Pause", "Resume", "Delete"]),
+            date: billingDate,
+            ids: z
+                .array(id)
+                .min(1)
+                .refine((ids) => new Set(ids).size === ids.length),
+        }),
         z.strictObject({ ...envelope, type: z.literal("deletePlan"), planId: id }),
         z.strictObject({ ...envelope, type: z.literal("setPreferences"), preferences }),
         z.strictObject({ ...envelope, type: z.literal("setCurrency"), currency }),

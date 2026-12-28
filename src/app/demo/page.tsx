@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { createDemo } from "../../data/demo";
 import { demo } from "../../fixtures/samples";
@@ -13,6 +13,7 @@ export default function Sandbox() {
     const [w, set] = useState(() => session.readSnapshot());
     const [insights, show] = useState(false);
     const [id, edit] = useState("");
+    const opener = useRef<HTMLButtonElement>(null);
     const selected = w.plans.find((p) => p.id === id);
     return (
         <main className="public sandbox">
@@ -56,7 +57,15 @@ export default function Sandbox() {
                     }}
                 >
                     {w.plans.map((p) => (
-                        <button key={p.id} className="charge" onClick={() => edit(p.id)}>
+                        <button
+                            key={p.id}
+                            className="charge"
+                            aria-haspopup="dialog"
+                            onClick={(event) => {
+                                opener.current = event.currentTarget;
+                                edit(p.id);
+                            }}
+                        >
                             {p.name}
                             <strong>
                                 {money(p.prices.at(-1)!.amountMinor, w.currency)}
@@ -67,7 +76,13 @@ export default function Sandbox() {
                     {selected && (
                         <Dialog.Portal>
                             <Dialog.Overlay className="ui-shade" />
-                            <Dialog.Content className="ui-modal ui-editor cal-detail">
+                            <Dialog.Content
+                                className="ui-modal ui-editor cal-detail"
+                                onCloseAutoFocus={(event) => {
+                                    event.preventDefault();
+                                    opener.current?.focus();
+                                }}
+                            >
                                 <Dialog.Title>Edit {selected.name}</Dialog.Title>
                                 <Dialog.Description>
                                     Only this example will change.

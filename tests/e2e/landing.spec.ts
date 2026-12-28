@@ -41,10 +41,16 @@ test("demo edits stay separate from a returning guest", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("header")).toContainText("Open the app");
     await page.getByText(/Take it for a spin/).click();
-    await page.getByRole("button", { name: /Netflix.*Edit/ }).click();
+    const netflix = page.getByRole("button", { name: /Netflix.*Edit/ });
+    const spotify = page.getByRole("button", { name: /Spotify.*Edit/ });
+    await spotify.press("Enter");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(spotify).toBeFocused();
+    await netflix.press("Enter");
     await page.getByLabel(/Monthly price/).fill("19");
     await page.getByLabel("Price effective date").fill("2026-12-01");
     await page.getByText("Save changes").click();
+    await expect(netflix).toBeFocused();
     await page.getByRole("button", { name: "Insights" }).click();
     await expect(page.locator(".history")).toContainText("$19.00");
     await page.getByRole("button", { name: "Calendar", exact: true }).click();

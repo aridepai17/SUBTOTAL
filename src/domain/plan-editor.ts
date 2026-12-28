@@ -1,3 +1,4 @@
+import { correction } from "./detail";
 import {
     billingDate,
     cycle,
@@ -62,6 +63,7 @@ export function prepare(
     today: string,
     identity: { id: string; createdAt: string },
     old?: Plan,
+    priceOnly = false,
 ) {
     const name = d.name.trim();
     if (!name) throw new FieldIssue("name", "Enter a service name.");
@@ -139,37 +141,44 @@ export function prepare(
                 previous = date;
         }
     }
-    if (old && prices.at(-1)!.amountMinor !== amountMinor) {
+    const changing = old && (priceOnly || prices.at(-1)!.amountMinor !== amountMinor);
+    if (changing) {
         if (
             !billingDate.safeParse(d.effective).success ||
-            d.effective < prices.at(-1)!.effectiveFrom
+            d.effective < prices[0].effectiveFrom
         )
             throw new FieldIssue(
                 "effective",
-                "Choose an effective date on or after the last price change.",
+                "Choose a date on or after the first known price.",
             );
+        if (priceOnly && priceOn(old, d.effective) === amountMinor)
+            throw new FieldIssue("amount", "Enter a different price for this date.");
         prices = [
             ...prices.filter((p) => p.effectiveFrom !== d.effective),
             { effectiveFrom: d.effective, amountMinor },
-        ];
+        ].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
     }
-    const record = plan.parse({
-        ...old,
-        ...identity,
-        originId: old?.originId ?? identity.id,
-        workspaceId: w.id,
-        revision: old?.revision ?? 0,
-        name,
-        tile: d.tile,
-        category: d.category.trim(),
-        serviceKey: d.serviceKey,
-        paymentNickname: d.nickname.trim() || undefined,
-        website: d.website.trim() || undefined,
-        notes: d.notes.trim() || undefined,
-        schedules,
-        prices,
-        lifecycle: old?.lifecycle ?? [],
-    });
+    const record = plan.parse(
+        priceOnly && old
+            ? { ...old, prices }
+            : {
+                  ...old,
+                  ...identity,
+                  originId: old?.originId ?? identity.id,
+                  workspaceId: w.id,
+                  revision: old?.revision ?? 0,
+                  name,
+                  tile: d.tile,
+                  category: d.category.trim(),
+                  serviceKey: d.serviceKey,
+                  paymentNickname: d.nickname.trim() || undefined,
+                  website: d.website.trim() || undefined,
+                  notes: d.notes.trim() || undefined,
+                  schedules,
+                  prices,
+                  lifecycle: old?.lifecycle ?? [],
+              },
+    );
     const next = nextCharge({ ...w, plans: [record] }, today);
     return {
         record,
@@ -182,6 +191,8 @@ export function prepare(
             : undefined,
         next,
         rate: next ? priceOn(record, next) : undefined,
+        affected: changing ? correction(w, old, today, d.effective, amountMinor) : [],
+        amountMinor,
         duplicate: w.plans.some((p) => matchesPlan(p, record)),
     };
 }

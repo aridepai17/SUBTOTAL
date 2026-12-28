@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 13 verified in Linux Chromium. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 14](#phase-14). |
+| Build status | Phase 14 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 15](#phase-15). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -416,7 +416,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 ### Management and portability
 
 - [x] [13 · List management](#phase-13) · `feature/subscriptions`
-- [ ] [14 · Plan detail](#phase-14) · `feature/detail`
+- [x] [14 · Plan detail](#phase-14) · `feature/detail`
 - [ ] [15 · Lifecycle actions](#phase-15) · `feature/lifecycle`
 - [ ] [16 · Preferences](#phase-16) · `feature/settings`
 - [ ] [17 · Backup and recovery](#phase-17) · `feature/backup`
@@ -791,6 +791,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 11 added the guest editor, trial and price previews, failed-save retry and guarded Undo. | feature/plan-form | Phase 12, public landing |
 | 29 Dec 2026 | Phase 12 verified the public calendar, section navigation and isolated demo edits. | feature/landing | Phase 13, list management |
 | 29 Dec 2026 | Phase 13 verified visible-only selection, atomic actions and filter restoration. | feature/subscriptions | Phase 14, plan detail |
+| 29 Dec 2026 | Phase 14 added historical estimates, dated price review and origin-aware navigation. | feature/detail | Phase 15, lifecycle actions |
 
 ### Phase 4 handoff
 
@@ -874,3 +875,14 @@ Linux Chromium passed 50 browser tests. Three focused unit tests covered
 list derivation and management commands. Phase 14 should preserve the
 originating row and filters when expanding details. Dated cancellation
 and restart belong to Phase 15. Backup import remains in Phase 17.
+
+### Phase 14 handoff
+
+Detail separates elapsed estimates from the next scheduled charge.
+Spotify totals $68.94 through December 26 on the sample clock. A rate
+starting January 1 changes the January bill while December’s annual
+equivalent remains $143.88. Corrections stop at the next price step.
+
+Pause, resume and deletion use the existing guest commands. Phase 15
+adds dated cancellation, restart and event previews. Unsaved recovery
+text is available only until the user leaves the detail page.

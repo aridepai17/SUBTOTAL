@@ -82,3 +82,30 @@ test("empty guest hides zero summaries and preserves a read-only sample boundary
     await page.getByText(/Next charge/).click();
     await expect(page.locator("#date-2026-07-12")).toBeFocused();
 });
+
+test("Tab follows the compact summary, grid and charge list", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 720 });
+    await page.goto("/app?sample=1");
+    await page.getByRole("link", { name: "Review Duolingo Max" }).focus();
+    for (const name of [
+        "Month",
+        "Next 30 days",
+        "Today",
+        "Previous month",
+        "Next month",
+    ]) {
+        await page.keyboard.press("Tab");
+        await expect(page.getByRole("button", { name, exact: true })).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".cal-days [aria-current=date]")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".agenda-date").first()).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 850 });
+    const board = await page.locator(".cal-board").boundingBox();
+    const top = await page.locator(".agenda-top").boundingBox();
+    const list = await page.locator(".agenda-list").boundingBox();
+    expect(top!.x).toBeGreaterThan(board!.x + board!.width);
+    expect(top!.y).toBe(board!.y);
+    expect(list!.y).toBeCloseTo(top!.y + top!.height);
+});

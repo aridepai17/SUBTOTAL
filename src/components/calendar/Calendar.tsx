@@ -1,7 +1,7 @@
 "use client";
 import { AddDialog } from "./AddDialog";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Agenda, TrialBanner } from "./Agenda";
+import { Agenda, AgendaSummary, TrialBanner } from "./Agenda";
 import { upcomingAgenda } from "../../domain/agenda";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -124,6 +124,20 @@ export default function Calendar() {
             </div>
             <TrialBanner trials={rolling.trials} today={today} sample={view.sample} />
             <div className="cal-layout">
+                <AgendaSummary
+                    workspace={workspace}
+                    today={today}
+                    grid={grid}
+                    rolling={rolling}
+                    upcoming={view.upcoming}
+                    toggle={toggle}
+                    add={() => {
+                        origin.current = document.activeElement as HTMLElement;
+                        move(today.slice(0, 7));
+                        select(today);
+                        setAdding(true);
+                    }}
+                />
                 <section className="cal-board shell-panel" aria-label="Billing calendar">
                     <div className="cal-toolbar">
                         <h2 aria-live="polite">{label.format(new Date(grid.from))}</h2>
@@ -225,15 +239,8 @@ export default function Calendar() {
                     grid={grid}
                     rolling={rolling}
                     upcoming={view.upcoming}
-                    toggle={toggle}
                     jump={jump}
                     selected={selected}
-                    add={() => {
-                        origin.current = document.activeElement as HTMLElement;
-                        move(today.slice(0, 7));
-                        select(today);
-                        setAdding(true);
-                    }}
                 />
             </div>
             <AddDialog

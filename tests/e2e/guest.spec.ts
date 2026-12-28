@@ -276,3 +276,84 @@ test("Undo offers review when another tab edited the creation", async ({
     await page.getByRole("link", { name: "Review", exact: true }).click();
     await expect(page.locator("h1")).toHaveText("Edited");
 });
+
+test("filtering clears hidden selections before pause and deletion", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    const w = await openGuest(page);
+    for (const name of ["Music", "Movie", "Drive"]) {
+        const c = put(w, name) as Extract<Command, { type: "putPlan" }>;
+        c.plan.category = name === "Drive" ? "Storage" : "Media";
+        c.plan.schedules[0].anchor = c.plan.schedules[0].startsOn = "2025-01-01";
+        c.plan.prices[0].effectiveFrom = "2025-01-01";
+        await save(page, c);
+    }
+    await page.goto("/app/subscriptions");
+    const search = page.getByRole("searchbox");
+    await search.fill("  mEDia  ");
+    await expect(page.locator(".sub-line a")).toHaveCount(2);
+    await page.getByText("Clear search").click();
+    for (const name of ["Select Drive", "Select all visible"]) {
+        const box = page.getByRole("checkbox", { name, exact: true });
+        const label = box.locator("..");
+        await expect(label).toHaveCSS("width", "44px");
+        await expect(label).toHaveCSS("height", "44px");
+        await label.click({ position: { x: 40, y: 4 } });
+        await expect(box).toBeChecked();
+        await expect(page).toHaveURL(/\/app\/subscriptions$/);
+        if (name === "Select Drive") await box.uncheck();
+    }
+    await expect(page.getByRole("status")).toContainText("3 selected");
+    await page.getByRole("combobox", { name: "Category" }).selectOption("Media");
+    await expect(page.getByRole("status")).toContainText("2 selected");
+    const pause = page.getByText("Pause selected");
+    await pause.press("Enter");
+    await page.getByText("Go back").click();
+    await expect(pause).toBeFocused();
+    await pause.press("Enter");
+    await expect(page.getByRole("alertdialog")).not.toContainText("Drive");
+    await page.getByText("Confirm pause").press("Enter");
+    await expect(page.locator("h1")).toBeFocused();
+    await expect(page.locator(".sub-grid .paused")).toHaveCount(2);
+    await page.getByText("Reset filters").click();
+    const drive = page.getByRole("link", { name: /Drive active/ });
+    await expect(drive).toBeVisible();
+    await page.getByRole("button", { name: /paused 2/i }).click();
+    await page.getByLabel("Select all visible").check();
+    await page.getByText("Delete selected").click();
+    await expect(page.getByRole("alertdialog")).toContainText("charge history");
+    await page.getByText("Confirm delete").press("Enter");
+    await expect(page.locator("h1")).toBeFocused();
+    await expect(page.getByText(/No matching subscriptions/)).toBeVisible();
+    await page.getByText("Reset filters").click();
+    await expect(drive).toBeVisible();
+    await expect(page.locator(".sub-line a")).toHaveCount(1);
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    await page.getByRole("button", { name: "Actions for Drive" }).click();
+    await page.getByRole("menuitem", { name: "Pause" }).click();
+    await page.getByText("Confirm pause").click();
+    await expect(page.getByRole("link", { name: /Drive paused/ })).toBeVisible();
+    await page.getByRole("button", { name: "Actions for Drive" }).click();
+    await page.getByRole("menuitem", { name: "Resume" }).click();
+    await page.getByText("Confirm resume").click();
+    await expect(drive).toBeVisible();
+});
+
+test("Back restores private search and the focused service", async ({ page }) => {
+    const w = await openGuest(page);
+    await save(page, put(w, "Alpha"));
+    await save(page, put(w, "Beta"));
+    await page.goto("/app/subscriptions");
+    const search = page.getByRole("searchbox");
+    await search.fill("Beta");
+    await page.getByRole("combobox", { name: "Sort by" }).selectOption("Name");
+    const beta = page.getByRole("link", { name: /Beta/ });
+    await beta.click();
+    await expect(page.locator("h1")).toHaveText("Beta");
+    await page.goBack();
+    await expect(search).toHaveValue("Beta");
+    await expect(beta).toBeFocused();
+    await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("Name");
+    expect(page.url()).not.toContain("Beta");
+});

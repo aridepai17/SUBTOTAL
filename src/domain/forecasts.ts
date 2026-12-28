@@ -3,10 +3,12 @@ import { priceOn, statusOn } from "./occurrences";
 import { todayIn, type Clock } from "./billing-clock";
 import { checkedMinor } from "./totals";
 
-const annualFactor = { weekly: 52, monthly: 12, quarterly: 4, yearly: 1 };
+export const annualFactor = { weekly: 52, monthly: 12, quarterly: 4, yearly: 1 };
 export function forecast(input: Workspace, clock?: Clock) {
+    return forecastOn(input, todayIn(input.timeZone, clock));
+}
+export function forecastOn(input: Workspace, date: string) {
     const w = workspace.parse(input);
-    const date = todayIn(w.timeZone, clock);
     const plans = [];
     const grouped = new Map<string, number>();
     let annual = 0;

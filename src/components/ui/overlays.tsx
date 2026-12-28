@@ -8,14 +8,18 @@ import "./overlays.css";
 export function Menu({
     label,
     items,
+    compact = false,
 }: {
     label: string;
+    compact?: boolean;
     items: { label: string; action: () => void; disabled?: boolean }[];
 }) {
     return (
         <Dropdown.Root>
             <Dropdown.Trigger asChild>
-                <Button variant="secondary">{label} ▾</Button>
+                <Button aria-label={compact ? label : undefined} variant="secondary">
+                    {compact ? "•••" : label + " ▾"}
+                </Button>
             </Dropdown.Trigger>
             <Dropdown.Portal>
                 <Dropdown.Content
@@ -39,6 +43,8 @@ export function Menu({
 }
 
 export function Confirm({
+    cancelLabel = "Keep editing",
+    fallbackFocus,
     open,
     onCancel,
     onConfirm,
@@ -51,6 +57,8 @@ export function Confirm({
     onConfirm: () => void;
     title: string;
     description: string;
+    cancelLabel?: string;
+    fallbackFocus?: () => HTMLElement | null;
     action: string;
 }) {
     const origin = useRef<HTMLElement | null>(null);
@@ -75,14 +83,22 @@ export function Confirm({
                     onCloseAutoFocus={(event) => {
                         event.preventDefault();
                         const target = origin.current;
-                        requestAnimationFrame(() => target?.focus());
+                        requestAnimationFrame(() => {
+                            if (
+                                target?.isConnected &&
+                                !target.matches(":disabled") &&
+                                target !== document.body
+                            )
+                                target.focus();
+                            else fallbackFocus?.()?.focus();
+                        });
                     }}
                 >
                     <Dialog.Title>{title}</Dialog.Title>
                     <Dialog.Description>{description}</Dialog.Description>
                     <div className="ui-actions">
                         <Button variant="secondary" onClick={onCancel}>
-                            Keep editing
+                            {cancelLabel}
                         </Button>
                         <Button variant="danger" onClick={onConfirm}>
                             {action}

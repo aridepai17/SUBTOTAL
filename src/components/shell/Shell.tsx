@@ -109,25 +109,29 @@ export function Screen({
     title,
     children,
     restoreRow = false,
+    restoreDay = false,
 }: {
     title: string;
     children: ReactNode;
     restoreRow?: boolean;
+    restoreDay?: boolean;
 }) {
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
         // Let the router finish restoring the page before moving focus.
         const frame = requestAnimationFrame(() => {
-            const id = history.state?.subtotalPlan;
+            const id = restoreDay
+                ? history.state?.calendarDay
+                : history.state?.subtotalPlan;
             const target =
-                restoreRow && typeof id === "string"
-                    ? document.getElementById("plan-" + id)
+                (restoreDay || restoreRow) && typeof id === "string"
+                    ? document.getElementById((restoreDay ? "date-" : "plan-") + id)
                     : null;
             (target ?? heading.current)?.focus({ preventScroll: true });
             if (target) target.scrollIntoView({ block: "nearest" });
         });
         return () => cancelAnimationFrame(frame);
-    }, [restoreRow]);
+    }, [restoreRow, restoreDay]);
     return (
         <section className="shell-screen">
             <h1 ref={heading} tabIndex={-1}>

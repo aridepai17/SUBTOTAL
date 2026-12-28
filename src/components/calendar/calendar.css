@@ -1,3 +1,177 @@
+.cal-mode,
+.cal-toolbar,
+.cal-charge,
+.cal-marks,
+.cal-key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.cal-mode,
+.cal-charge {
+    justify-content: space-between;
+}
+.cal-mode {
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: -12px;
+    flex-wrap: wrap;
+}
+.cal-mode button {
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+.cal-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 24px;
+    align-items: start;
+}
+.cal-board {
+    overflow: clip;
+}
+.cal-toolbar {
+    padding: 14px;
+}
+.cal-toolbar h2 {
+    margin-right: auto;
+    font-size: clamp(16px, 3vw, 24px);
+    letter-spacing: -0.045em;
+    font-weight: 850;
+}
+.cal-toolbar button {
+    min-height: 44px;
+    min-width: 44px;
+    border: 2px solid;
+    border-radius: 5px;
+    font-weight: 800;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: var(--small-shadow);
+}
+.cal-toolbar button:first-of-type {
+    font-size: 14px;
+    padding-inline: 10px;
+}
+.cal-toolbar button:active {
+    box-shadow: none;
+    transform: translate(2px, 2px);
+}
+.cal-week,
+.cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.cal-week {
+    background: var(--action);
+    color: var(--on-action);
+    text-align: center;
+    font-weight: 800;
+    font-size: 13px;
+    padding-block: 9px;
+}
+.cal-days > * {
+    min-height: 84px;
+    border-top: 1px solid var(--line);
+}
+.cal-days > *:not(:nth-child(7n)) {
+    border-right: 1px solid var(--line);
+}
+.cal-pad {
+    background: repeating-linear-gradient(
+        135deg,
+        transparent 0 5px,
+        color-mix(in srgb, var(--line) 10%, transparent) 5px 6px
+    );
+}
+.cal-days button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+    cursor: pointer;
+    padding: 7px;
+    font-size: 14px;
+    font-weight: 750;
+    scroll-margin-block: 16px 180px;
+}
+.cal-days button:hover {
+    background: color-mix(in srgb, var(--brand) 17%, transparent);
+}
+.cal-days button:is(:focus-visible, [data-selected="true"]) {
+    outline: 3px solid var(--action);
+    outline-offset: -4px;
+}
+.cal-num {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+}
+.cal-days [aria-current="date"] .cal-num {
+    background: var(--action);
+    color: var(--on-action);
+}
+.cal-marks {
+    gap: 3px;
+    font-size: 13px;
+}
+.cal-marks b {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: black;
+    text-shadow: 0 0 3px white;
+    font-weight: 900;
+}
+.cal-days i {
+    position: absolute;
+    right: 6px;
+    top: 9px;
+    background: var(--attention);
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid black;
+}
+.cal-info {
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    padding: 24px;
+    display: grid;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+.cal-info h2 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+.cal-total strong {
+    display: block;
+    font-size: clamp(32px, 4vw, 48px);
+    font-weight: 850;
+    letter-spacing: -0.06em;
+    font-variant-numeric: tabular-nums;
+}
+.cal-key {
+    border-top: 2px solid;
+    padding-top: 12px;
+    font-size: 14px;
+    font-weight: 700;
+}
+.cal-key span {
+    font-size: 20px;
+    color: var(--attention);
+    -webkit-text-stroke: 1px black;
+}
 .ui-modal.cal-detail {
     padding: 22px;
     gap: 16px;
@@ -13,4 +187,127 @@
     border-radius: 5px;
     padding: 10px;
     margin-top: 6px;
+}
+.cal-charge {
+    padding-block: 10px;
+    border-top: 1px solid;
+    min-height: 46px;
+}
+a.cal-charge span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+@media (max-width: 1023px) {
+    .cal-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+    .cal-info {
+        order: -1;
+        padding: 14px;
+        gap: 4px;
+    }
+    .cal-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .cal-info h2 {
+        font-size: 16px;
+    }
+    .cal-key {
+        padding-top: 4px;
+    }
+}
+@media (max-width: 600px) {
+    .cal-board {
+        margin-inline: -12px;
+    }
+    .cal-toolbar {
+        padding: 10px 6px;
+        gap: 5px;
+    }
+    .cal-toolbar button:first-of-type {
+        padding-inline: 6px;
+    }
+    .cal-days > * {
+        min-height: 65px;
+    }
+    .cal-days button {
+        padding: 4px;
+    }
+    .cal-days i {
+        top: 5px;
+        right: 3px;
+        width: 7px;
+        height: 7px;
+    }
+    .cal-marks {
+        font-size: 11px;
+        gap: 1px;
+    }
+    .cal-marks b {
+        width: 19px;
+        height: 19px;
+    }
+    .cal-marks strong {
+        font-size: 10px;
+    }
+    .ui-modal.cal-detail {
+        min-height: 50dvh;
+        padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cal-days {
+        --slide: 12px;
+        animation: month-arrive 160ms ease-out;
+    }
+    .cal-days[data-back="true"] {
+        --slide: -12px;
+    }
+    @keyframes month-arrive {
+        from {
+            opacity: 0;
+            transform: translateX(var(--slide));
+        }
+    }
+}
+@media (max-width: 767px) {
+    .shell-screen:has(.cal-layout) {
+        gap: 10px;
+    }
+    .cal-mode {
+        margin-top: 0;
+        font-size: 12px;
+    }
+    .cal-layout {
+        gap: 12px;
+    }
+    .cal-info {
+        padding: 10px 12px;
+    }
+    .cal-total strong {
+        font-size: 25px;
+    }
+    .cal-info p {
+        font-size: 14px;
+    }
+    .cal-days > * {
+        min-height: clamp(52px, 7dvh, 65px);
+    }
+    .cal-toolbar {
+        padding-block: 8px;
+    }
+    .workspace:has(.cal-board) .shell-main {
+        height: calc(100dvh - 66px - var(--bar) - 80px);
+        overflow-y: auto;
+        width: 100%;
+        padding: 16px 16px 12px;
+    }
+    .cal-days button {
+        scroll-margin-block: 6px;
+    }
 }

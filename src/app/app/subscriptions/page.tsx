@@ -375,6 +375,9 @@ function List() {
                     </>
                 )}
                 <Confirm
+                    fallbackFocus={() =>
+                        document.querySelector<HTMLElement>(".shell-screen h1")
+                    }
                     cancelLabel="Go back"
                     open={!!pending}
                     title={

@@ -305,9 +305,14 @@ test("filtering clears hidden selections before pause and deletion", async ({ pa
     await expect(page.getByRole("status")).toContainText("3 selected");
     await page.getByRole("combobox", { name: "Category" }).selectOption("Media");
     await expect(page.getByRole("status")).toContainText("2 selected");
-    await page.getByText("Pause selected").click();
+    const pause = page.getByText("Pause selected");
+    await pause.press("Enter");
+    await page.getByText("Go back").click();
+    await expect(pause).toBeFocused();
+    await pause.press("Enter");
     await expect(page.getByRole("alertdialog")).not.toContainText("Drive");
-    await page.getByText("Confirm pause").click();
+    await page.getByText("Confirm pause").press("Enter");
+    await expect(page.locator("h1")).toBeFocused();
     await expect(page.locator(".sub-grid .paused")).toHaveCount(2);
     await page.getByText("Reset filters").click();
     const drive = page.getByRole("link", { name: /Drive active/ });
@@ -316,7 +321,8 @@ test("filtering clears hidden selections before pause and deletion", async ({ pa
     await page.getByLabel("Select all visible").check();
     await page.getByText("Delete selected").click();
     await expect(page.getByRole("alertdialog")).toContainText("charge history");
-    await page.getByText("Confirm delete").click();
+    await page.getByText("Confirm delete").press("Enter");
+    await expect(page.locator("h1")).toBeFocused();
     await expect(page.getByText(/No matching subscriptions/)).toBeVisible();
     await page.getByText("Reset filters").click();
     await expect(drive).toBeVisible();

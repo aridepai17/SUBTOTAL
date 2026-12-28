@@ -44,6 +44,7 @@ export function Menu({
 
 export function Confirm({
     cancelLabel = "Keep editing",
+    fallbackFocus,
     open,
     onCancel,
     onConfirm,
@@ -57,6 +58,7 @@ export function Confirm({
     title: string;
     description: string;
     cancelLabel?: string;
+    fallbackFocus?: () => HTMLElement | null;
     action: string;
 }) {
     const origin = useRef<HTMLElement | null>(null);
@@ -81,7 +83,15 @@ export function Confirm({
                     onCloseAutoFocus={(event) => {
                         event.preventDefault();
                         const target = origin.current;
-                        requestAnimationFrame(() => target?.focus());
+                        requestAnimationFrame(() => {
+                            if (
+                                target?.isConnected &&
+                                !target.matches(":disabled") &&
+                                target !== document.body
+                            )
+                                target.focus();
+                            else fallbackFocus?.()?.focus();
+                        });
                     }}
                 >
                     <Dialog.Title>{title}</Dialog.Title>

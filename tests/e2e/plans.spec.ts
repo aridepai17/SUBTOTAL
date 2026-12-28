@@ -21,6 +21,7 @@ test("a custom plan survives reload and an edit preserves the original rate", as
     await page.getByText("Save changes").click();
     await expect(page.getByLabel("Price effective date")).toBeFocused();
     await page.getByLabel("Price effective date").fill("2026-11-01");
+    await page.getByLabel("Confirm historical correction").check();
     await page.getByText("Save changes").click();
     await expect(page.locator("h1")).toHaveText("Music Plus");
     await page.goto("/app?month=2026-10");

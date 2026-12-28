@@ -64,6 +64,7 @@ test("demo edits stay separate from a returning guest", async ({ page }) => {
     await netflix.press("Enter");
     await page.getByLabel(/Monthly price/).fill("19");
     await page.getByLabel("Price effective date").fill("2026-12-01");
+    await page.getByLabel("Confirm historical correction").check();
     await page.getByText("Save changes").click();
     await expect(netflix).toBeFocused();
     await page.getByRole("button", { name: "Insights" }).click();

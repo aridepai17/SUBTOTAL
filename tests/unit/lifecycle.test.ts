@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { demo } from "../../src/fixtures/samples";
 import {
     cancelPlan,
+    undoCancellation,
     cancellationPreview,
     restartPlan,
     renewal,
@@ -61,4 +62,15 @@ it("closes an open pause without backfilling skipped charges", () => {
     expect(statusOn(stopped, "2026-12-16")).toBe("paused");
     expect(statusOn(stopped, today)).toBe("cancelled");
     expect(renewal(w, stopped, "2026-11-01")).toBeUndefined();
+});
+it("undoing a future cancellation leaves a current pause open", () => {
+    const paused = {
+        ...music,
+        lifecycle: [{ kind: "paused" as const, startsOn: today }],
+    };
+    const stop = cancelPlan(paused, "2027-01-16");
+    const restored = undoCancellation(stop, today);
+    expect(statusOn(restored, "2027-01-16")).toBe("paused");
+    expect(renewal(w, restored, today)).toBeUndefined();
+    expect(() => undoCancellation(stop, "2027-01-16")).toThrow();
 });

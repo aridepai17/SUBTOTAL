@@ -74,3 +74,18 @@ export function cancellationPreview(w: Workspace, p: Plan, today: string, date: 
     const removed = date < today ? occurrences(one, { from: date, until: today }) : [];
     return { record, last, first: renewal(w, p, date), removed };
 }
+
+export function undoCancellation(p: Plan, today: string) {
+    const stop = cancellation(p);
+    if (!stop || stop.startsOn <= today)
+        throw Error("Only future cancellations can be undone.");
+    // A pause clipped at the cancellation boundary still needs an explicit resume.
+    const lifecycle = p.lifecycle
+        .filter((b) => b !== stop)
+        .map((b) =>
+            b.kind === "paused" && b.startsOn <= today && b.endsBefore === stop.startsOn
+                ? { ...b, endsBefore: undefined }
+                : b,
+        );
+    return plan.parse({ ...p, lifecycle });
+}

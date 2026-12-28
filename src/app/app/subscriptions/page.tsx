@@ -11,6 +11,8 @@ import { eligible, type Management } from "../../../domain/manage";
 import { applyCommand } from "../../../data/guest";
 import { Menu, Confirm } from "../../../components/ui/overlays";
 import { Button } from "../../../components/ui/controls";
+import { LifecycleDialog, lifecycleAction } from "../../../components/plans/Lifecycle";
+import { managementPreview } from "../../../components/plans/managementPreview";
 import "./list.css";
 export default function Subscriptions() {
     return (
@@ -32,7 +34,9 @@ function List() {
     );
     const [ids, select] = useState<string[]>([]);
     const [notice, say] = useState("");
-    const [pending, ask] = useState<{ command: Management; names: string[] }>();
+    const [pending, ask] = useState<{ command: Management; message: string }>();
+    const [editing, edit] = useState("");
+    const target = w.plans.find((p) => p.id === editing);
     const busy = useRef(false);
     const [saving, lock] = useState(false);
     const { rows, counts } = useMemo(
@@ -77,19 +81,21 @@ function List() {
             .map((r) => r.plan)
             .filter((p) => targets.includes(p.id) && eligible(p, action, today));
         if (!plans.length) return;
-        ask({
-            command: {
-                schemaVersion: 1,
-                type: "managePlans",
-                action,
-                workspaceId: w.id,
-                expectedRevision: w.revision,
-                date: today,
-                operationId: crypto.randomUUID(),
-                ids: plans.map((p) => p.id),
-            },
-            names: plans.map((p) => p.name),
-        });
+        const command: Management = {
+            schemaVersion: 1,
+            type: "managePlans",
+            action,
+            workspaceId: w.id,
+            expectedRevision: w.revision,
+            date: today,
+            operationId: crypto.randomUUID(),
+            ids: plans.map((p) => p.id),
+        };
+        try {
+            ask({ command, message: managementPreview(w, command) });
+        } catch {
+            say("Could not preview the selected plans. Refresh and try again.");
+        }
     }
     async function commit() {
         if (!pending || busy.current) return;
@@ -342,6 +348,18 @@ function List() {
                                                     compact
                                                     label={"Actions for " + p.name}
                                                     items={[
+                                                        ...(lifecycleAction(p, today)
+                                                            ? [
+                                                                  {
+                                                                      label: lifecycleAction(
+                                                                          p,
+                                                                          today,
+                                                                      )!,
+                                                                      action: () =>
+                                                                          edit(p.id),
+                                                                  },
+                                                              ]
+                                                            : []),
                                                         {
                                                             label: "View details",
                                                             action: () => {
@@ -374,6 +392,20 @@ function List() {
                         )}
                     </>
                 )}
+                {target && (
+                    <LifecycleDialog
+                        key={target.id}
+                        plan={target}
+                        workspace={w}
+                        today={today}
+                        close={() => {
+                            edit("");
+                            requestAnimationFrame(() =>
+                                document.querySelector("h1")?.focus(),
+                            );
+                        }}
+                    />
+                )}
                 <Confirm
                     fallbackFocus={() =>
                         document.querySelector<HTMLElement>(".shell-screen h1")
@@ -383,21 +415,12 @@ function List() {
                     title={
                         action +
                         " " +
-                        pending?.names.length +
+                        pending?.command.ids.length +
                         " subscription" +
-                        (pending?.names.length === 1 ? "" : "s") +
+                        (pending?.command.ids.length === 1 ? "" : "s") +
                         "?"
                     }
-                    description={
-                        (pending?.names.join(", ") ?? "") +
-                        ". " +
-                        (action === "Delete"
-                            ? "This permanently removes these plans and their charge history."
-                            : "Only eligible plans are listed. Tracking changes from " +
-                              today +
-                              ".") +
-                        " This does not change billing with the provider."
-                    }
+                    description={pending?.message ?? ""}
                     action={saving ? "Saving…" : "Confirm " + action?.toLowerCase()}
                     onConfirm={commit}
                     onCancel={() => {

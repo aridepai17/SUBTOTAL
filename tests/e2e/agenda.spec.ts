@@ -50,9 +50,13 @@ test("compact summary precedes the grid and Back restores the selected row", asy
     await row.click();
     await expect(page.locator("h1")).toHaveText("Duolingo Max");
     await expect(page.getByText(/First charge on 2027-01-02/)).toBeVisible();
-    await page.getByRole("button", { name: "Add subscription" }).click();
+    const add = page.getByRole("button", { name: "Add subscription" });
+    await add.click();
     await expect(page.getByText("Return to your calendar to add plans.")).toBeVisible();
     await page.keyboard.press("Escape");
+    // Finish the dialog focus return before the router restores the row.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(add).toBeFocused();
     await page.goBack();
     await expect(row).toBeFocused();
     await page.getByRole("link", { name: "Review Duolingo Max" }).click();

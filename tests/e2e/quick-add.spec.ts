@@ -27,12 +27,19 @@ for (const source of ["header", "day"]) {
                 await page.getByText("Add on this date").click();
             }
             const service = page.getByLabel("Service", { exact: true });
+            const backdrop = page.locator(".ui-shade");
+            async function resumeEditing() {
+                const confirm = page.getByRole("alertdialog");
+                await confirm.getByRole("button", { name: "Keep editing" }).click();
+                await expect(confirm).toHaveCount(0);
+                await expect(backdrop).toHaveCount(1);
+                await expect(service).toHaveValue("Music");
+            }
             await service.fill("Music");
             await page.keyboard.press("Escape");
-            await page.getByText("Keep editing").click();
-            await expect(service).toHaveValue("Music");
-            await page.mouse.click(5, 5);
-            await page.getByText("Keep editing").click();
+            await resumeEditing();
+            await backdrop.click({ position: { x: 5, y: 5 } });
+            await resumeEditing();
             await page.getByLabel(/Monthly price/).fill("7.99");
             await page.evaluate(() => {
                 Object.defineProperty(indexedDB, "open", {
@@ -52,7 +59,7 @@ for (const source of ["header", "day"]) {
             await expect(service).toBeDisabled();
             await page.keyboard.press("Escape");
             await page.getByRole("button", { name: "Close", exact: true }).click();
-            await page.mouse.click(5, 5);
+            await backdrop.click({ position: { x: 5, y: 5 } });
             await expect(service).toBeVisible();
             await expect(page.getByRole("alertdialog")).toHaveCount(0);
             await page.evaluate(() => window.dispatchEvent(new Event("reject-save")));

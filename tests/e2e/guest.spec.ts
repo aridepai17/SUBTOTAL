@@ -143,3 +143,46 @@ test("blocked storage keeps a draft for retry", async ({ page }) => {
     expect(await openGuest(page)).toEqual(w);
     expect((await save(page, c)).revision).toBe(1);
 });
+
+declare global {
+    interface Window {
+        seen: number[];
+        stopGuest: () => void;
+    }
+}
+
+for (const messaging of [true, false]) {
+    test(
+        messaging
+            ? "a committed write refreshes the other tab"
+            : "foreground refresh catches up without messaging",
+        async ({ page, context }) => {
+            const w = await openGuest(page);
+            const other = await context.newPage();
+            await openGuest(other);
+            await other.evaluate((enabled) => {
+                if (!enabled)
+                    Object.defineProperty(window, "BroadcastChannel", {
+                        value: undefined,
+                    });
+                window.seen = [];
+                window.stopGuest = window.guest.subscribe(
+                    (w) => window.seen.push(w.revision),
+                    () => window.seen.push(-1),
+                );
+            }, messaging);
+            const revisions = () => other.evaluate(() => window.seen);
+            await expect.poll(revisions).toEqual([0]);
+            await save(page, put(w, "Remote"));
+            if (!messaging) {
+                expect(await revisions()).toEqual([0]);
+                await other.bringToFront();
+                await other.evaluate(() =>
+                    document.dispatchEvent(new Event("visibilitychange")),
+                );
+            }
+            await expect.poll(revisions).toEqual([0, 1]);
+            await other.evaluate(() => window.stopGuest());
+        },
+    );
+}

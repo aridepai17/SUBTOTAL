@@ -1,3 +1,4 @@
+import { observe, notify } from "./sync";
 import { command, workspace, type Command, type Workspace } from "../domain/schema";
 import { todayIn } from "../domain/billing-clock";
 import { applyLocal, RevisionConflict } from "./mutations";
@@ -84,7 +85,11 @@ function transact(db: IDBDatabase, draft?: Command): Promise<Workspace> {
         const replay = draft ? log.get(draft.operationId) : null;
         let result: Workspace;
         let failure: unknown;
-        tx.oncomplete = () => resolve(result);
+        let changed = false;
+        tx.oncomplete = () => {
+            resolve(result);
+            if (changed) notify();
+        };
         tx.onabort = () => reject(failure ?? tx.error);
         function apply() {
             try {
@@ -104,6 +109,7 @@ function transact(db: IDBDatabase, draft?: Command): Promise<Workspace> {
                 result = applyLocal(current, draft);
                 store.put(result, key);
                 log.add(result.revision, draft.operationId);
+                changed = true;
             } catch (error) {
                 failure = error;
                 tx.abort();
@@ -151,4 +157,11 @@ export async function exportRecovery() {
     } finally {
         db.close();
     }
+}
+
+export function subscribe(
+    receive: (snapshot: Workspace) => void,
+    failed: (error: unknown) => void,
+) {
+    return observe(readSnapshot, receive, failed);
 }

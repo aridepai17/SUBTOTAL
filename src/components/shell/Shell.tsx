@@ -29,6 +29,19 @@ const tabs = [
 ];
 export function Shell({ children }: { children: ReactNode }) {
     const path = usePathname();
+    const previous = useRef(path);
+    useEffect(() => {
+        if (
+            path.startsWith("/app/subscriptions/") &&
+            ["/app", "/app/subscriptions", "/app/insights"].includes(previous.current)
+        ) {
+            history.replaceState(
+                { ...history.state, detailOrigin: previous.current },
+                "",
+            );
+        }
+        previous.current = path;
+    }, [path]);
     const [open, setOpen] = useState(false);
     return (
         <PlanNotices>

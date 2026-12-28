@@ -3,12 +3,17 @@ import { useState, useRef, useContext, type FormEvent } from "react";
 import {
     currency,
     cycle,
-    priceInput,
     type Plan,
     type Workspace,
     type Command,
 } from "../../domain/schema";
-import { FieldIssue, prepare, startDraft, type Draft } from "../../domain/plan-editor";
+import {
+    FieldIssue,
+    hasPriceEdit,
+    prepare,
+    startDraft,
+    type Draft,
+} from "../../domain/plan-editor";
 import { applyCommand, exportDraft, StorageFailure } from "../../data/guest";
 import { RevisionConflict, DuplicatePlan } from "../../data/mutations";
 import { useAddGuard } from "../calendar/AddDialog";
@@ -37,6 +42,8 @@ type Props = {
     date: string;
     old?: Plan;
     done: () => void;
+    priceOnly?: boolean;
+    onDraft?: (text: string) => void;
     saveDemo?: (command: Command) => Workspace;
 };
 export function PlanForm(props: Props) {
@@ -47,6 +54,7 @@ export function PlanForm(props: Props) {
         createdAt: old?.createdAt ?? new Date().toISOString(),
     }));
     const [details, step] = useState(!!old);
+    const [approved, approve] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, fail] = useState("");
     const [duplicate, warn] = useState(false);
@@ -64,7 +72,10 @@ export function PlanForm(props: Props) {
     function change(patch: Partial<Draft>) {
         if (lock.current) return;
         mark("dirty");
-        set({ ...d, confirmed: false, ...patch });
+        const updated = { ...d, confirmed: false, ...patch };
+        set(updated);
+        props.onDraft?.(JSON.stringify(updated, null, 2));
+        if (!("confirmed" in patch)) approve(false);
         request.current = null;
         fail("");
         retain(undefined);
@@ -78,15 +89,12 @@ export function PlanForm(props: Props) {
                 change({ [key]: e.target.value }),
         };
     }
-    const changed =
-        old &&
-        priceInput(w.currency).safeParse(d.amount).data !==
-            old.prices.at(-1)!.amountMinor;
+    const changed = old && hasPriceEdit(d, old, props.priceOnly);
     let preview: ReturnType<typeof prepare> | undefined;
     let problem: FieldIssue | undefined;
     if (details) {
         try {
-            preview = prepare(w, d, today, identity, old);
+            preview = prepare(w, d, today, identity, old, props.priceOnly);
         } catch (e) {
             problem =
                 e instanceof FieldIssue
@@ -116,6 +124,11 @@ export function PlanForm(props: Props) {
         if ((preview.duplicate || duplicate) && !d.confirmed) {
             warn(true);
             focus("confirmed");
+            return;
+        }
+        if (preview.affected.length && !approved) {
+            fail("Confirm the historical correction before saving.");
+            focus("correction");
             return;
         }
         mark("saving");
@@ -226,16 +239,18 @@ export function PlanForm(props: Props) {
                     </>
                 ) : (
                     <>
-                        <div className="plan-pair identity">
-                            <label>
-                                Service
-                                <input {...input("name")} maxLength={100} />
-                            </label>
-                            <label>
-                                Tile
-                                <input type="color" {...input("tile")} />
-                            </label>
-                        </div>
+                        {!props.priceOnly && (
+                            <div className="plan-pair identity">
+                                <label>
+                                    Service
+                                    <input {...input("name")} maxLength={100} />
+                                </label>
+                                <label>
+                                    Tile
+                                    <input type="color" {...input("tile")} />
+                                </label>
+                            </div>
+                        )}
                         <div className="plan-pair">
                             <label>
                                 {d.cycle[0].toUpperCase() + d.cycle.slice(1)} price (
@@ -261,84 +276,126 @@ export function PlanForm(props: Props) {
                         {w.plans.length > 0 && (
                             <small>All plans use the workspace currency.</small>
                         )}
-                        <label>
-                            Billing cycle
-                            <select {...input("cycle")}>
-                                {cycle.options.map((c) => (
-                                    <option key={c} value={c}>
-                                        {c[0].toUpperCase() + c.slice(1)}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        {!old && (
-                            <label className="plan-check">
-                                <input
-                                    type="checkbox"
-                                    checked={d.trial}
-                                    onChange={(e) => change({ trial: e.target.checked })}
-                                />
-                                Free trial
-                            </label>
-                        )}
-                        {d.trial && !old && (
-                            <label>
-                                Trial starts
-                                <input type="date" {...input("trialStart")} />
-                            </label>
-                        )}
-                        <label>
-                            {old
-                                ? "Schedule anchor"
-                                : d.trial
-                                  ? "Trial conversion date"
-                                  : "First known or next charge"}
-                            <input type="date" {...input("anchor")} />
-                        </label>
-                        {old && (
-                            <small>
-                                To change the cycle or billing day, set the first date of
-                                the new schedule.
-                            </small>
-                        )}
-                        {Number(d.anchor.slice(-2)) >= 29 && d.cycle !== "weekly" && (
-                            <small>
-                                Shorter months use their last day. The original day
-                                returns when available.
-                            </small>
-                        )}
+                        {!props.priceOnly && (
+                            <>
+                                {" "}
+                                <label>
+                                    Billing cycle
+                                    <select {...input("cycle")}>
+                                        {cycle.options.map((c) => (
+                                            <option key={c} value={c}>
+                                                {c[0].toUpperCase() + c.slice(1)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                {!old && (
+                                    <label className="plan-check">
+                                        <input
+                                            type="checkbox"
+                                            checked={d.trial}
+                                            onChange={(e) =>
+                                                change({ trial: e.target.checked })
+                                            }
+                                        />
+                                        Free trial
+                                    </label>
+                                )}
+                                {d.trial && !old && (
+                                    <label>
+                                        Trial starts
+                                        <input type="date" {...input("trialStart")} />
+                                    </label>
+                                )}
+                                <label>
+                                    {old
+                                        ? "Schedule anchor"
+                                        : d.trial
+                                          ? "Trial conversion date"
+                                          : "First known or next charge"}
+                                    <input type="date" {...input("anchor")} />
+                                </label>
+                                {old && (
+                                    <small>
+                                        To change the cycle or billing day, set the first
+                                        date of the new schedule.
+                                    </small>
+                                )}
+                                {Number(d.anchor.slice(-2)) >= 29 &&
+                                    d.cycle !== "weekly" && (
+                                        <small>
+                                            Shorter months use their last day. The
+                                            original day returns when available.
+                                        </small>
+                                    )}
+                            </>
+                        )}{" "}
                         {changed && (
                             <label>
                                 Price effective date
                                 <input type="date" {...input("effective")} />
                             </label>
                         )}
-                        <label>
-                            Category
-                            <input {...input("category")} />
-                        </label>
-                        <details open={problem?.field === "website" || undefined}>
-                            <summary>Optional details</summary>
-                            <label>
-                                Payment nickname
-                                <input
-                                    {...input("nickname")}
-                                    placeholder="Personal card"
-                                />
-                            </label>
-                            <label>
-                                Website
-                                <input
-                                    {...input("website")}
-                                    type="url"
-                                    placeholder="https://"
-                                />
-                            </label>
-                            <label>
-                                Notes
-                                <textarea {...input("notes")} />
-                            </label>
-                        </details>
+                        {preview && preview.affected.length > 0 && (
+                            <section className="plan-preview">
+                                <strong>
+                                    Review {preview.affected.length} earlier{" "}
+                                    {preview.affected.length === 1 ? "charge" : "charges"}
+                                </strong>
+                                <div className="max-h-36 overflow-auto">
+                                    {preview.affected.map((row) => (
+                                        <p key={row.date}>
+                                            {row.date} ·{" "}
+                                            {money(row.amountMinor, w.currency)} →{" "}
+                                            {money(preview.amountMinor, w.currency)}
+                                        </p>
+                                    ))}
+                                </div>
+                                <label className="plan-check">
+                                    <input
+                                        type="checkbox"
+                                        name="correction"
+                                        checked={approved}
+                                        onChange={(e) => {
+                                            approve(e.target.checked);
+                                            fail("");
+                                        }}
+                                    />
+                                    Confirm historical correction
+                                </label>
+                            </section>
+                        )}
+                        {!props.priceOnly && (
+                            <>
+                                {" "}
+                                <label>
+                                    Category
+                                    <input {...input("category")} />
+                                </label>
+                                <details open={problem?.field === "website" || undefined}>
+                                    <summary>Optional details</summary>
+                                    <label>
+                                        Payment nickname
+                                        <input
+                                            {...input("nickname")}
+                                            placeholder="Personal card"
+                                        />
+                                    </label>
+                                    <label>
+                                        Website
+                                        <input
+                                            {...input("website")}
+                                            type="url"
+                                            placeholder="https://"
+                                        />
+                                    </label>
+                                    <label>
+                                        Notes
+                                        <textarea {...input("notes")} />
+                                    </label>
+                                </details>
+                            </>
+                        )}
                         {preview && (
                             <div className="plan-preview" aria-live="polite">
                                 {preview.firstNew && !preview.previous && (

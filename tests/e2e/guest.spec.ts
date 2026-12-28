@@ -2,7 +2,7 @@ import { buildSync } from "esbuild";
 import { test, expect, type Page } from "@playwright/test";
 import type * as Guest from "../../src/data/guest";
 import type { Workspace, Plan, Command } from "../../src/domain/schema";
-import { single } from "../../src/fixtures/samples";
+import { demo, single } from "../../src/fixtures/samples";
 
 declare global {
     interface Window {
@@ -356,4 +356,142 @@ test("Back restores private search and the focused service", async ({ page }) =>
     await expect(beta).toBeFocused();
     await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("Name");
     expect(page.url()).not.toContain("Beta");
+});
+
+test("detail preserves scheduled prices and confirms only affected payments", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 750 });
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const seed = demo.workspace.plans.find((p) => p.name === "Spotify")!;
+    await save(page, put(w, "Spotify", { ...seed, workspaceId: w.id }));
+    await page.goto("/app/subscriptions");
+    const row = page.getByRole("link", { name: /Spotify/ });
+    await row.click();
+    const stats = page.locator(".plan-stats");
+    await expect(stats).toContainText("$68.94");
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    for (const [date, price] of [
+        ["2027-01-01", "14"],
+        ["2026-08-01", "9"],
+    ]) {
+        await page.getByRole("button", { name: "Add price change" }).click();
+        await page.getByLabel(/Monthly price/).fill(price);
+        await page.getByLabel("Price effective date").fill(date);
+        if (price === "9") {
+            await page.getByText("Save changes").click();
+            const confirm = page.getByLabel("Confirm historical correction");
+            await expect(confirm).toBeFocused();
+            await expect(page.getByRole("dialog")).toContainText(
+                "Review 2 earlier charges",
+            );
+            await confirm.check();
+        }
+        await page.getByText("Save changes").click();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(stats).toContainText("$14.00");
+        await expect(stats).toContainText("$143.88");
+        await expect(page.locator(".plan-prices")).toContainText("Scheduled");
+    }
+    await expect(stats).toContainText("$64.96");
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(row).toBeFocused();
+});
+test("deletion in another tab keeps unsaved text available for copying", async ({
+    page,
+    context,
+}) => {
+    const w = await openGuest(page);
+    const saved = await save(page, put(w, "Music"));
+    const planId = saved.plans[0].id;
+    await page.goto("/app/subscriptions/" + planId);
+    await page.getByText("Edit subscription").click();
+    await page.getByLabel("Service", { exact: true }).fill("Keep me");
+    const writer = await context.newPage();
+    const snapshot = await openGuest(writer);
+    await save(writer, {
+        type: "deletePlan",
+        planId,
+        expectedRevision: snapshot.revision,
+        workspaceId: snapshot.id,
+        operationId: crypto.randomUUID(),
+        schemaVersion: 1,
+    });
+    await page.bringToFront();
+    await expect(page.getByLabel("Unsaved changes")).toHaveValue(/Keep me/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByText("All subscriptions").click();
+    await expect(page.getByText("No subscriptions yet")).toBeVisible();
+});
+
+test("detail previews resume and exits to the list after deletion", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const seed = demo.workspace.plans.find((p) => p.name === "Spotify")!;
+    await save(page, put(w, "Spotify", { ...seed, workspaceId: w.id }));
+    await page.goto("/app/subscriptions/" + seed.id);
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Pause").click();
+    await expect(page.getByRole("alertdialog")).toContainText(
+        "provider may still charge",
+    );
+    await button("Confirm pause").click();
+    await expect(page.locator(".plan-stats")).toContainText("None");
+    await button("Resume").click();
+    await expect(page.getByRole("alertdialog")).toContainText("2027-01-16");
+    await button("Confirm resume").click();
+    await expect(page.locator(".plan-stats")).toContainText("2027-01-16");
+    await button("Delete from Subtotal").click();
+    await button("Confirm delete").click();
+    await expect(page).toHaveURL(/\/app\/subscriptions$/);
+    await expect(page.getByText("No subscriptions yet")).toBeVisible();
+});
+test("sample detail returns to the originating calendar view", async ({ page }) => {
+    await page.goto("/app?sample=1&view=upcoming");
+    const row = page.locator(".agenda-row a").nth(1);
+    await row.click();
+    await expect(page.getByText("No payments during the free trial.")).toBeVisible();
+    await expect(page.getByText("Add price change")).toHaveCount(0);
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(/view=upcoming/);
+    await expect(row).toBeFocused();
+});
+
+test("full editor retains a historical date when the amount returns to the latest price", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 750 });
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const seed = demo.workspace.plans.find((p) => p.name === "Spotify")!;
+    await save(page, put(w, "Spotify", { ...seed, workspaceId: w.id }));
+    await page.goto("/app/subscriptions/" + seed.id);
+    await page.getByRole("button", { name: "Edit subscription" }).click();
+    const amount = page.getByLabel(/Monthly price/);
+    const date = page.getByLabel("Price effective date");
+    await amount.fill("12");
+    await date.fill("2026-08-01");
+    await amount.fill("11.99");
+    await expect(date).toHaveValue("2026-08-01");
+    await date.fill("");
+    await expect(date).toHaveCount(0);
+    await amount.fill("12");
+    await date.fill("2026-08-01");
+    await amount.fill("11.99");
+    await page.getByText("Save changes").click();
+    const confirm = page.getByLabel("Confirm historical correction");
+    await expect(confirm).toBeFocused();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Review 2 earlier charges");
+    await expect(dialog).toContainText("2026-08-16 · $10.99 → $11.99");
+    await expect(dialog).toContainText("2026-09-16 · $10.99 → $11.99");
+    await confirm.check();
+    await page.getByText("Save changes").click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".plan-stats")).toContainText("$70.94");
+    await expect(page.locator(".plan-prices")).toContainText("2026-10-01");
 });

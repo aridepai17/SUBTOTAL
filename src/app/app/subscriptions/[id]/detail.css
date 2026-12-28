@@ -1,0 +1,88 @@
+.plan-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    overflow-wrap: anywhere;
+}
+.plan-detail :is(header, nav, li) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.plan-detail :is(nav, li, section header) {
+    justify-content: space-between;
+}
+.plan-detail header strong {
+    display: grid;
+    place-items: center;
+    color: black;
+    width: 68px;
+    height: 68px;
+    font-size: 36px;
+    border: 2px solid black;
+    border-radius: 16px;
+}
+.plan-detail header div {
+    margin-right: auto;
+}
+.plan-detail section,
+.plan-stats > div {
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    padding: clamp(14px, 3vw, 26px);
+}
+.plan-detail h2,
+.plan-stats b {
+    font-weight: 800;
+    font-size: 1.4rem;
+    display: block;
+    letter-spacing: -0.03em;
+}
+.plan-stats,
+.plan-prices {
+    display: grid;
+    gap: 14px;
+    align-items: stretch;
+}
+.plan-stats > div:first-child {
+    background: var(--brand);
+    color: black;
+    border-color: black;
+}
+.plan-detail li {
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+}
+.plan-detail :is(ol, details, p) {
+    margin-top: 8px;
+}
+.plan-detail summary {
+    cursor: pointer;
+    line-height: 44px;
+    font-weight: 700;
+}
+.plan-detail svg[viewBox="0 0 400 120"] {
+    width: 100%;
+    align-self: center;
+    background: repeating-linear-gradient(
+        transparent 0 27px,
+        color-mix(in srgb, currentColor 14%, transparent) 27px 28px
+    );
+}
+.plan-detail mark {
+    background: var(--attention);
+    color: black;
+    padding: 2px 6px;
+    font-size: 0.8rem;
+}
+@media (min-width: 760px) {
+    .plan-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .plan-prices {
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+    }
+}

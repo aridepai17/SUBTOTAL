@@ -1,7 +1,7 @@
 import { observe, notify } from "./sync";
 import { command, workspace, type Command, type Workspace } from "../domain/schema";
 import { todayIn } from "../domain/billing-clock";
-import { applyLocal, RevisionConflict } from "./mutations";
+import { DuplicatePlan, applyLocal, RevisionConflict } from "./mutations";
 
 const database = "subtotal-guest";
 const records = "snapshots",
@@ -126,7 +126,8 @@ async function run(draft?: Command) {
         db = await connect();
         return await transact(db, draft);
     } catch (error) {
-        if (error instanceof RevisionConflict) throw error;
+        if (error instanceof RevisionConflict || error instanceof DuplicatePlan)
+            throw error;
         throw new StorageFailure(error, draft);
     } finally {
         db?.close();

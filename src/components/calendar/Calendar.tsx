@@ -1,6 +1,8 @@
 "use client";
 import { AddDialog } from "./AddDialog";
 import { useState, useRef, useEffect, useMemo } from "react";
+import { Agenda, AgendaSummary, TrialBanner } from "./Agenda";
+import { upcomingAgenda } from "../../domain/agenda";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useWorkspace } from "../shell/Workspace";
@@ -29,6 +31,7 @@ function readView() {
     const params = new URLSearchParams(location.search);
     const month = params.get("month");
     return {
+        upcoming: params.get("view") === "upcoming",
         sample: params.get("sample") === "1",
         month: validMonth(month) ? month : null,
     };
@@ -39,7 +42,11 @@ export default function Calendar() {
     const [view, setView] = useState(readView);
     const { workspace, today } = view.sample ? demo : guest;
     const month = view.month ?? today.slice(0, 7);
-    const grid = useMemo(() => calendarMonth(workspace, month), [workspace, month]);
+    const grid = useMemo(
+        () => calendarMonth(workspace, month, today),
+        [workspace, month, today],
+    );
+    const rolling = useMemo(() => upcomingAgenda(workspace, today), [workspace, today]);
     const tiles = new Map(workspace.plans.map((p) => [p.id, p.tile]));
     const [cursor, setCursor] = useState("");
     const [selected, select] = useState<string | null>(null);
@@ -61,9 +68,13 @@ export default function Calendar() {
         if (sample) url.searchParams.set("sample", "1");
         else url.searchParams.delete("sample");
         url.searchParams.delete("view");
-        history.replaceState({ ...history.state, calendarDay: null }, "", url);
+        history.replaceState(
+            { ...history.state, agendaRow: null, calendarDay: null },
+            "",
+            url,
+        );
         setDirection(next < month ? -1 : 1);
-        setView({ month: next, sample });
+        setView({ month: next, sample, upcoming: false });
         setCursor(date);
         select(null);
         setAdding(false);
@@ -86,6 +97,20 @@ export default function Calendar() {
             return;
         }
     }
+    function toggle(upcoming: boolean) {
+        const url = new URL(location.href);
+        if (upcoming) url.searchParams.set("view", "upcoming");
+        else url.searchParams.delete("view");
+        history.replaceState(
+            { ...history.state, calendarDay: null, agendaRow: null },
+            "",
+            url,
+        );
+        setView({ ...view, upcoming });
+    }
+    function jump(date: string) {
+        move(date.slice(0, 7), date);
+    }
     function switchMode() {
         move((view.sample ? guest.today : demo.today).slice(0, 7), "", !view.sample);
     }
@@ -97,7 +122,22 @@ export default function Calendar() {
                     {view.sample ? "Return to my calendar" : "Load sample data"}
                 </button>
             </div>
+            <TrialBanner trials={rolling.trials} today={today} sample={view.sample} />
             <div className="cal-layout">
+                <AgendaSummary
+                    workspace={workspace}
+                    today={today}
+                    grid={grid}
+                    rolling={rolling}
+                    upcoming={view.upcoming}
+                    toggle={toggle}
+                    add={() => {
+                        origin.current = document.activeElement as HTMLElement;
+                        move(today.slice(0, 7));
+                        select(today);
+                        setAdding(true);
+                    }}
+                />
                 <section className="cal-board shell-panel" aria-label="Billing calendar">
                     <div className="cal-toolbar">
                         <h2 aria-live="polite">{label.format(new Date(grid.from))}</h2>
@@ -193,35 +233,15 @@ export default function Calendar() {
                         })}
                     </div>
                 </section>
-                <aside className="cal-info">
-                    {workspace.plans.length ? (
-                        <>
-                            <div className="cal-total">
-                                <h2>Monthly total</h2>
-                                <strong>{amount(grid.total)}</strong>
-                                <p>
-                                    {grid.rows.length
-                                        ? grid.rows.length +
-                                          (grid.rows.length === 1
-                                              ? " charge"
-                                              : " charges")
-                                        : "No charges this month"}
-                                </p>
-                            </div>
-                            <div className="cal-key">
-                                <span>●</span> Upcoming renewal
-                            </div>
-                        </>
-                    ) : (
-                        <>
-                            <h2>Your calendar is clear</h2>
-                            <p>
-                                Select a date to add your first monthly subscription.
-                                Plans are saved in this browser.
-                            </p>
-                        </>
-                    )}
-                </aside>
+                <Agenda
+                    workspace={workspace}
+                    today={today}
+                    grid={grid}
+                    rolling={rolling}
+                    upcoming={view.upcoming}
+                    jump={jump}
+                    selected={selected}
+                />
             </div>
             <AddDialog
                 open={!!day}
@@ -284,6 +304,7 @@ export default function Calendar() {
                                                         history.replaceState(
                                                             {
                                                                 ...history.state,
+                                                                agendaRow: null,
                                                                 calendarDay: day.date,
                                                             },
                                                             "",

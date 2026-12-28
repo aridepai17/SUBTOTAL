@@ -19,7 +19,10 @@ function monthStart(date: string, offset = 0) {
 
 // Use a date inside the selected month. Today stays in the remaining bucket.
 export function monthTotals(w: Workspace, selected: string, clock?: Clock) {
-    const today = todayIn(w.timeZone, clock);
+    return monthTotalsOn(w, selected, todayIn(w.timeZone, clock));
+}
+export function monthTotalsOn(w: Workspace, selected: string, today: string) {
+    billingDate.parse(today);
     const from = monthStart(selected),
         until = monthStart(selected, 1);
     const rows = occurrences(w, { from, until });

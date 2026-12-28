@@ -1,0 +1,111 @@
+import { test, expect } from "@playwright/test";
+test("the agenda splits December and keeps upcoming tied to the sample clock", async ({
+    page,
+}) => {
+    await page.goto("/app?sample=1");
+    const summary = page.locator(".agenda-summary");
+    const note = summary.getByText(/estimated from your schedule/);
+    await expect(note).toBeVisible();
+    await expect(summary).toContainText("$45.47");
+    await expect(summary).toContainText("Paid so far$42.48");
+    await expect(summary).toContainText("Still to come$2.99");
+    await expect(page.getByText(/trial ends in 6 days/)).toBeVisible();
+    await page.getByLabel("Previous month").click();
+    await expect(summary).not.toContainText("Still to come");
+    await expect(note).toBeVisible();
+    await page.getByRole("button", { name: "Next 30 days" }).click();
+    await expect(note).toHaveCount(0);
+    await expect(summary).toContainText("$214.46");
+    await expect(summary).toContainText("6 charges");
+    const rows = page.locator(".agenda-row");
+    await expect(rows).toHaveText([
+        /iCloud\+/,
+        /Duolingo Max.*Trial conversion/,
+        /Netflix/,
+        /Amazon Prime/,
+        /Spotify/,
+        /Figma/,
+    ]);
+    await page.getByRole("button", { name: "Month", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible();
+    await page.getByText("Next 30 days").click();
+    await page.getByRole("button", { name: /Show Duolingo Max/ }).click();
+    await expect(page.locator("#date-2027-01-02")).toBeFocused();
+    await expect(summary).not.toContainText("Paid so far");
+    await expect(note).toHaveCount(0);
+});
+test("compact summary precedes the grid and Back restores the selected row", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 720 });
+    await page.goto("/app?sample=1&view=upcoming");
+    const row = page.locator(".agenda-row a").nth(1);
+    await expect(row).toContainText("Duolingo Max");
+    expect(
+        await page.evaluate(() => {
+            const top = (css: string) =>
+                document.querySelector(css)!.getBoundingClientRect().top;
+            return (
+                top(".agenda-summary") < top(".cal-board") &&
+                top(".cal-board") < top(".agenda-list") &&
+                document.documentElement.scrollWidth <= 375
+            );
+        }),
+    ).toBe(true);
+    await row.click();
+    await expect(page.locator("h1")).toHaveText("Duolingo Max");
+    await expect(page.getByText(/First charge on 2027-01-02/)).toBeVisible();
+    const add = page.getByRole("button", { name: "Add subscription" });
+    await add.click();
+    await expect(page.getByText("Return to your calendar to add plans.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Finish the dialog focus return before the router restores the row.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(add).toBeFocused();
+    await page.goBack();
+    await expect(row).toBeFocused();
+    await page.getByRole("link", { name: "Review Duolingo Max" }).click();
+    await expect(page.locator("h1")).toHaveText("Duolingo Max");
+});
+test("empty guest hides zero summaries and preserves a read-only sample boundary", async ({
+    page,
+}) => {
+    await page.goto("/app");
+    await expect(page.getByText("Your calendar is clear")).toBeVisible();
+    await expect(page.locator(".agenda-summary,.agenda-list,.trial-banner")).toHaveCount(
+        0,
+    );
+    await page.getByText("Add your first subscription").click();
+    await expect(page.getByLabel("Service", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.goto("/app?month=2026-06&sample=1");
+    await page.getByText(/Next charge/).click();
+    await expect(page.locator("#date-2026-07-12")).toBeFocused();
+});
+
+test("Tab follows the compact summary, grid and charge list", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 720 });
+    await page.goto("/app?sample=1");
+    await page.getByRole("link", { name: "Review Duolingo Max" }).focus();
+    for (const name of [
+        "Month",
+        "Next 30 days",
+        "Today",
+        "Previous month",
+        "Next month",
+    ]) {
+        await page.keyboard.press("Tab");
+        await expect(page.getByRole("button", { name, exact: true })).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".cal-days [aria-current=date]")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".agenda-date").first()).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 850 });
+    const board = await page.locator(".cal-board").boundingBox();
+    const top = await page.locator(".agenda-top").boundingBox();
+    const list = await page.locator(".agenda-list").boundingBox();
+    expect(top!.x).toBeGreaterThan(board!.x + board!.width);
+    expect(top!.y).toBe(board!.y);
+    expect(list!.y).toBeCloseTo(top!.y + top!.height);
+});

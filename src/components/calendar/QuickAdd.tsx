@@ -137,25 +137,13 @@ export function QuickAdd({
 export function HeaderAdd({ done }: { done: () => void }) {
     const [w, setW] = useState<Workspace>();
     const [error, setError] = useState("");
+    const sample = new URLSearchParams(location.search).get("sample") === "1";
     useEffect(() => {
-        if (
-            location.pathname === "/app" &&
-            new URLSearchParams(location.search).get("sample") === "1"
-        ) {
-            return;
-        }
+        if (sample) return;
         readSnapshot().then(setW, () => setError("Guest storage unavailable."));
-    }, []);
-    if (!w)
-        return (
-            <p role="status">
-                {error ||
-                    (location.pathname === "/app" &&
-                    new URLSearchParams(location.search).get("sample") === "1"
-                        ? "Return to your calendar to add plans."
-                        : "Loading…")}
-            </p>
-        );
+    }, [sample]);
+    if (sample) return <p role="status">Return to your calendar to add plans.</p>;
+    if (!w) return <p role="status">{error || "Loading…"}</p>;
     const today = todayIn(w.timeZone);
     return <QuickAdd workspace={w} date={today} today={today} done={done} />;
 }

@@ -1,5 +1,6 @@
 import { billingDate, type Workspace } from "../../domain/schema";
-import { monthTotals } from "../../domain/totals";
+import { todayIn } from "../../domain/billing-clock";
+import { monthTotalsOn } from "../../domain/totals";
 import type { Occurrence } from "../../domain/occurrences";
 import { addDays } from "../../domain/recurrence";
 
@@ -11,8 +12,16 @@ export function shift(month: string, offset: number) {
     date.setUTCMonth(date.getUTCMonth() + offset);
     return date.toISOString().slice(0, 7);
 }
-export function calendarMonth(workspace: Workspace, month: string) {
-    const { from, until, rows, total } = monthTotals(workspace, month + "-01");
+export function calendarMonth(
+    workspace: Workspace,
+    month: string,
+    today = todayIn(workspace.timeZone),
+) {
+    const { from, until, rows, total, elapsed, remaining } = monthTotalsOn(
+        workspace,
+        month + "-01",
+        today,
+    );
     const monday = workspace.preferences.weekStartsOn === "monday";
     const pad = (new Date(from).getUTCDay() + (monday ? 6 : 0)) % 7;
     const length = Number(addDays(until, -1).slice(-2));
@@ -32,5 +41,5 @@ export function calendarMonth(workspace: Workspace, month: string) {
             total: charges.reduce((sum, r) => sum + r.amountMinor, 0),
         };
     });
-    return { cells, rows, total, from, monday };
+    return { elapsed, remaining, until, cells, rows, total, from, monday };
 }

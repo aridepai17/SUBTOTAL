@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 9 verified on Linux. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 10](#phase-10). |
+| Build status | Phase 10 verified on Linux. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 11](#phase-11). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -409,7 +409,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 
 - [x] [08 · App navigation](#phase-8) · `feature/shell`
 - [x] [09 · Calendar grid](#phase-9) · `feature/calendar`
-- [ ] [10 · Agenda and trials](#phase-10) · `feature/agenda`
+- [x] [10 · Agenda and trials](#phase-10) · `feature/agenda`
 - [ ] [11 · Add and edit](#phase-11) · `feature/plan-form`
 - [ ] [12 · Public landing](#phase-12) · `feature/landing`
 
@@ -787,6 +787,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 7 verified independent writes, conflicts, recovery and cross-tab refresh in Chromium. | feature/guest-storage | Phase 8, app navigation |
 | 28 Dec 2026 | Phase 8 checked guest navigation, direct entries, focus on Back, storage retry and compact safe areas in Chromium. | feature/shell | Phase 9, calendar grid |
 | 28 Dec 2026 | Phase 9 checked week layouts, keyboard navigation, crowded dates, guest saves and date focus after Back. | feature/calendar | Phase 10, agenda and trials |
+| 28 Dec 2026 | Phase 10 reconciled the split month and rolling ledger, trial alerts, compact order and empty guest state. | feature/agenda | Phase 11, add and edit |
 
 ### Phase 4 handoff
 
@@ -831,3 +832,9 @@ Use `calendarMonth` to share the selected month's ordered charge rows with the P
 The guest Add action saves a monthly plan using today's date or the selected calendar date. The full Phase 11 editor should replace Quick Add and retain the chosen date, command retry identity and storage recovery behavior. Import and the full agenda remain later work.
 
 The calendar stores its return date in the current history entry. Keep that state when linking a charge to its subscription. On compact phones the calendar scrolls above the floating Add action and bottom navigation.
+
+### Phase 10 handoff
+
+The calendar and ledger use the billing date from the active workspace. Keep the rolling window independent of the browsed month. The fixed sample has six charges worth $214.46 and one trial converting in six days. Use the sample query on read-only links and keep personal writes out of sample views.
+
+Replace Quick Add with the Phase 11 form in both entry points. Preserve the draft guard, pending lock, selected billing date and failed-save export. Use the saved plan revision to guard Undo. Let the existing workspace subscription refresh the grid, agenda and trial banners after a commit.

@@ -240,3 +240,19 @@ test("four charges share one compact marker and open in service order", async ({
     await expect(dialog).toContainText("Daily total · $47.96");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 });
+
+test("an all-paused workspace opens the paused filter", async ({ page }) => {
+    const w = await openGuest(page);
+    const { plan } = put(w, "Music") as Extract<Command, { type: "putPlan" }>;
+    await save(
+        page,
+        put(w, "Music", {
+            ...plan,
+            lifecycle: [{ kind: "paused", startsOn: w.trackingStart }],
+        }),
+    );
+    await page.goto("/app?view=upcoming");
+    await page.getByText(/View paused plans/).click();
+    await expect(page).toHaveURL(/status=paused/);
+    await expect(page.getByRole("link", { name: /Music paused/ })).toBeVisible();
+});

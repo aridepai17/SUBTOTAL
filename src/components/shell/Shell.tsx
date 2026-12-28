@@ -128,8 +128,12 @@ export function Screen({
                 (restoreDay || restoreRow) && typeof id === "string"
                     ? document.getElementById((restoreDay ? "date-" : "plan-") + id)
                     : null;
-            (target ?? heading.current)?.focus({ preventScroll: true });
-            if (target) target.scrollIntoView({ block: "nearest" });
+            const row =
+                restoreDay && typeof history.state?.agendaRow === "string"
+                    ? document.getElementById("agenda-" + history.state.agendaRow)
+                    : null;
+            (row ?? target ?? heading.current)?.focus({ preventScroll: true });
+            (row ?? target)?.scrollIntoView({ block: "nearest" });
         });
         return () => cancelAnimationFrame(frame);
     }, [restoreRow, restoreDay]);

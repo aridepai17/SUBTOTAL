@@ -102,10 +102,21 @@ test("Tab follows the compact summary, grid and charge list", async ({ page }) =
     await page.keyboard.press("Tab");
     await expect(page.locator(".agenda-date").first()).toBeFocused();
     await page.setViewportSize({ width: 1280, height: 850 });
-    const board = await page.locator(".cal-board").boundingBox();
-    const top = await page.locator(".agenda-top").boundingBox();
-    const list = await page.locator(".agenda-list").boundingBox();
-    expect(top!.x).toBeGreaterThan(board!.x + board!.width);
-    expect(top!.y).toBe(board!.y);
-    expect(list!.y).toBeCloseTo(top!.y + top!.height);
+    // Measure the resized layout in one frame. Scroll anchoring and
+    // subpixel rounding can vary across browsers and device scales.
+    const layout = await page.locator(".cal-layout").evaluate((root) => {
+        const rect = (selector: string) =>
+            root.querySelector(selector)!.getBoundingClientRect();
+        const board = rect(".cal-board");
+        const top = rect(".agenda-top");
+        const list = rect(".agenda-list");
+        return {
+            columnGap: top.left - board.right,
+            topOffset: Math.abs(top.top - board.top),
+            listOffset: Math.abs(list.top - top.bottom),
+        };
+    });
+    expect(layout.columnGap).toBeGreaterThan(0);
+    expect(layout.topOffset).toBeLessThanOrEqual(1);
+    expect(layout.listOffset).toBeLessThanOrEqual(1);
 });

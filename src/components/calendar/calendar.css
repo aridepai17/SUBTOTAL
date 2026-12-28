@@ -1,0 +1,16 @@
+.ui-modal.cal-detail {
+    padding: 22px;
+    gap: 16px;
+    overflow-wrap: anywhere;
+}
+.cal-detail label {
+    font-weight: 700;
+}
+.cal-detail input {
+    display: block;
+    width: 100%;
+    border: 2px solid;
+    border-radius: 5px;
+    padding: 10px;
+    margin-top: 6px;
+}

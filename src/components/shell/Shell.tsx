@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useEffect, type ReactNode } from "react";
+import { HeaderAdd } from "../calendar/QuickAdd";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import ThemePicker from "../theme/ThemePicker";
 import ReceiptMark from "../ReceiptMark";
@@ -26,6 +27,7 @@ const tabs = [
 ];
 export function Shell({ children }: { children: ReactNode }) {
     const path = usePathname();
+    const [open, setOpen] = useState(false);
     return (
         <div className="workspace">
             <header className="border-b-2 border-line">
@@ -65,7 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         ))}
                     </nav>
                     <div className="shell-actions">
-                        <Dialog.Root>
+                        <Dialog.Root open={open} onOpenChange={setOpen}>
                             <Dialog.Trigger asChild>
                                 <Button
                                     className="shell-add"
@@ -79,13 +81,12 @@ export function Shell({ children }: { children: ReactNode }) {
                             </Dialog.Trigger>
                             <Dialog.Portal>
                                 <Dialog.Overlay className="ui-shade" />
-                                <Dialog.Content className="ui-modal items-start gap-4 p-6">
+                                <Dialog.Content className="ui-modal cal-detail gap-4 p-6">
                                     <Dialog.Title>Add subscription</Dialog.Title>
                                     <Dialog.Description>
-                                        Adding plans isn’t available in this preview yet.
-                                        You can still browse subscriptions saved in this
-                                        browser.
+                                        Monthly plan · Guest workspace
                                     </Dialog.Description>
+                                    <HeaderAdd done={() => setOpen(false)} />
                                     <Dialog.Close asChild>
                                         <Button>Close</Button>
                                     </Dialog.Close>

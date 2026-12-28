@@ -85,3 +85,24 @@ it("rejects unsafe annual totals", () => {
     ];
     expect(() => forecast({ ...w, plans }, clock)).toThrow(RangeError);
 });
+
+it("uses the first renewal price for an active plan without a current rate", () => {
+    const sample = structuredClone(w);
+    const prime = sample.plans.find((plan) => plan.name === "Amazon Prime")!;
+    const anchor = prime.schedules[0].anchor;
+    prime.prices = [{ effectiveFrom: anchor, amountMinor: 13900 }];
+
+    expect(forecast(sample, clock).annual).toBe(68464);
+    expect(savings(sample, [prime.id], clock).annual).toBe(13900);
+    expect(savings(sample, [sample.plans[0].id], clock).annual).toBe(1549 * 12);
+});
+
+it("keeps a current price until the renewal increase takes effect", () => {
+    const sample = structuredClone(w);
+    const prime = sample.plans.find((plan) => plan.name === "Amazon Prime")!;
+    const anchor = prime.schedules[0].anchor;
+    prime.prices.push({ effectiveFrom: anchor, amountMinor: 15900 });
+
+    expect(savings(sample, [prime.id], clock).annual).toBe(13900);
+    expect(savings(sample, [prime.id], () => new Date(anchor)).annual).toBe(15900);
+});

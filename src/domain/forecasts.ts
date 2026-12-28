@@ -16,7 +16,9 @@ export function forecast(input: Workspace, clock?: Clock) {
             (s) => s.startsOn <= date && (!s.endsBefore || date < s.endsBefore),
         );
         if (!segment) throw new RangeError("Missing active schedule");
-        const rate = checkedMinor(priceOn(plan, date) * annualFactor[segment.cycle]);
+        // Before any price is effective, project the first bill using its anchor price.
+        const rateDate = date < plan.prices[0].effectiveFrom ? segment.anchor : date;
+        const rate = checkedMinor(priceOn(plan, rateDate) * annualFactor[segment.cycle]);
         annual = checkedMinor(annual + rate);
         grouped.set(plan.category, (grouped.get(plan.category) ?? 0) + rate);
         plans.push({

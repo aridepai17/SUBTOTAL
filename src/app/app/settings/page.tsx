@@ -30,6 +30,17 @@ export default function Settings() {
                         </dd>
                     </dl>
                 </section>
+                <section className="shell-panel p-6">
+                    <h2 className="text-xl font-bold">Personal guest backup</h2>
+                    <p id="export">
+                        Export will save your guest plans to a readable JSON file. Export
+                        is not available yet.
+                    </p>
+                    <p id="import">
+                        Import will preview a backup before adding plans to this browser.
+                        Import is not available yet.
+                    </p>
+                </section>
             </Screen>
         </div>
     );

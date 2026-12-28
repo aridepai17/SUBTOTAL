@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 10 verified on Linux. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 11](#phase-11). |
+| Build status | Phase 11 verified on Linux. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 12](#phase-12). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -410,7 +410,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [08 · App navigation](#phase-8) · `feature/shell`
 - [x] [09 · Calendar grid](#phase-9) · `feature/calendar`
 - [x] [10 · Agenda and trials](#phase-10) · `feature/agenda`
-- [ ] [11 · Add and edit](#phase-11) · `feature/plan-form`
+- [x] [11 · Add and edit](#phase-11) · `feature/plan-form`
 - [ ] [12 · Public landing](#phase-12) · `feature/landing`
 
 ### Management and portability
@@ -788,6 +788,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 8 checked guest navigation, direct entries, focus on Back, storage retry and compact safe areas in Chromium. | feature/shell | Phase 9, calendar grid |
 | 28 Dec 2026 | Phase 9 checked week layouts, keyboard navigation, crowded dates, guest saves and date focus after Back. | feature/calendar | Phase 10, agenda and trials |
 | 28 Dec 2026 | Phase 10 reconciled the split month and rolling ledger, trial alerts, compact order and empty guest state. | feature/agenda | Phase 11, add and edit |
+| 28 Dec 2026 | Phase 11 added the guest editor, trial and price previews, failed-save retry and guarded Undo. | feature/plan-form | Phase 12, public landing |
 
 ### Phase 4 handoff
 
@@ -838,3 +839,13 @@ The calendar stores its return date in the current history entry. Keep that stat
 The calendar and ledger use the billing date from the active workspace. Keep the rolling window independent of the browsed month. The fixed sample has six charges worth $214.46 and one trial converting in six days. Use the sample query on read-only links and keep personal writes out of sample views.
 
 Replace Quick Add with the Phase 11 form in both entry points. Preserve the draft guard, pending lock, selected billing date and failed-save export. Use the saved plan revision to guard Undo. Let the existing workspace subscription refresh the grid, agenda and trial banners after a commit.
+
+### Phase 11 handoff
+
+Open Add from the header, the empty calendar or a selected date. Search the bundled presets or enter a custom service. Back keeps the draft. The first save can set the workspace currency. Subsequent plans share it.
+
+Open a guest subscription and choose Edit subscription. Price changes require a date on or after the latest rate. A new billing schedule starts on the chosen date and preserves earlier charges. Moving an unbilled first trial updates its conversion in place.
+
+Retry a failed save without changing the form to reuse the operation ID. Export draft downloads private plan data. Undo checks the saved plan revision and offers Review when another tab has changed it.
+
+For Phase 12, keep sample entry separate from guest storage. Check Start my own list with an existing guest subscription and confirm its history survives the trip through the demo.

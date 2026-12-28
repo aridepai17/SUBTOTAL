@@ -1,5 +1,33 @@
 import { test, expect } from "@playwright/test";
 
+test("guest navigation persists through Back, theme changes and guest entry", async ({
+    page,
+}) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /Open the app/ }).click();
+    await expect(page.locator("h1")).toHaveText("Calendar");
+    const nav = page.getByRole("navigation");
+    await nav.getByText("Insights").click();
+    await expect(page.locator("h1")).toHaveText("Insights");
+    await expect(page.locator("h1")).toBeFocused();
+    await expect(nav.locator("[aria-current]")).toHaveText("Insights");
+    await nav.getByText("Settings").click();
+    await expect(page.getByText("Guest workspace")).toBeVisible();
+    await page.goBack();
+    await expect(page.locator("h1")).toHaveText("Insights");
+    await page.getByRole("link", { name: "Subtotal home" }).click();
+    await expect(page.locator("h1")).toHaveText("Calendar");
+    await page.getByRole("button", { name: /Theme:/ }).click();
+    await page.getByRole("button", { name: /Theme:/ }).click();
+    await expect(page.locator(".workspace")).toHaveCSS(
+        "background-color",
+        "rgb(0, 0, 0)",
+    );
+    await page.getByText("Sign in").click();
+    await page.getByText("Continue as guest").click();
+    await expect(page.locator("h1")).toHaveText("Calendar");
+});
+
 test("guest Settings respects the bottom inset at compact widths", async ({ page }) => {
     await page.goto("/app/settings");
     await expect(page.getByText("Guest workspace")).toBeVisible();

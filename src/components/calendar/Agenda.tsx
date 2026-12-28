@@ -148,6 +148,12 @@ export function Agenda({
                             )}
                         </div>
                     )}
+                    {!upcoming && rows.length > 0 && grid.from <= today && (
+                        <p className="mt-3 text-sm text-muted">
+                            “Paid so far” is estimated from your schedule. Subtotal hasn’t
+                            verified these payments.
+                        </p>
+                    )}
                 </div>
             </section>
             <section className="agenda-list" aria-label="Charges">

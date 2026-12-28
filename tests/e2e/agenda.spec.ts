@@ -4,13 +4,17 @@ test("the agenda splits December and keeps upcoming tied to the sample clock", a
 }) => {
     await page.goto("/app?sample=1");
     const summary = page.locator(".agenda-summary");
+    const note = summary.getByText(/estimated from your schedule/);
+    await expect(note).toBeVisible();
     await expect(summary).toContainText("$45.47");
     await expect(summary).toContainText("Paid so far$42.48");
     await expect(summary).toContainText("Still to come$2.99");
     await expect(page.getByText(/trial ends in 6 days/)).toBeVisible();
     await page.getByLabel("Previous month").click();
     await expect(summary).not.toContainText("Still to come");
+    await expect(note).toBeVisible();
     await page.getByRole("button", { name: "Next 30 days" }).click();
+    await expect(note).toHaveCount(0);
     await expect(summary).toContainText("$214.46");
     await expect(summary).toContainText("6 charges");
     const rows = page.locator(".agenda-row");
@@ -28,6 +32,7 @@ test("the agenda splits December and keeps upcoming tied to the sample clock", a
     await page.getByRole("button", { name: /Show Duolingo Max/ }).click();
     await expect(page.locator("#date-2027-01-02")).toBeFocused();
     await expect(summary).not.toContainText("Paid so far");
+    await expect(note).toHaveCount(0);
 });
 test("compact summary precedes the grid and Back restores the selected row", async ({
     page,

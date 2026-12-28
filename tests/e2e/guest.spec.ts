@@ -1,0 +1,145 @@
+import { buildSync } from "esbuild";
+import { test, expect, type Page } from "@playwright/test";
+import type * as Guest from "../../src/data/guest";
+import type { Workspace, Plan, Command } from "../../src/domain/schema";
+import { single } from "../../src/fixtures/samples";
+
+declare global {
+    interface Window {
+        guest: typeof Guest;
+    }
+}
+// Exercise the real adapter without adding a test endpoint to the app.
+const script = buildSync({
+    entryPoints: ["src/data/guest.ts"],
+    bundle: true,
+    platform: "browser",
+    format: "iife",
+    globalName: "guest",
+    write: false,
+}).outputFiles[0].text;
+async function openGuest(page: Page) {
+    await page.goto("/ui");
+    await page.addScriptTag({ content: script });
+    return page.evaluate(() => window.guest.readSnapshot());
+}
+function put(w: Workspace, name: string, existing?: Plan): Command {
+    const plan = existing ?? {
+        ...single.workspace.plans[0],
+        id: crypto.randomUUID(),
+        originId: crypto.randomUUID(),
+        workspaceId: w.id,
+    };
+    return {
+        schemaVersion: 1,
+        type: "putPlan",
+        currency: w.currency,
+        expectedRevision: w.revision,
+        operationId: crypto.randomUUID(),
+        workspaceId: w.id,
+        plan: { ...plan, name },
+    };
+}
+function save(page: Page, c: Command) {
+    return page.evaluate((input) => window.guest.applyCommand(input), c);
+}
+
+test("concurrent adds and independent edits survive reload and stale edits conflict", async ({
+    page,
+    context,
+}) => {
+    const other = await context.newPage();
+    const [w, v] = await Promise.all([openGuest(page), openGuest(other)]);
+    expect(v).toEqual(w);
+    await Promise.all([save(page, put(w, "A")), save(other, put(v, "B"))]);
+    const both = await page.evaluate(() => window.guest.readSnapshot());
+    expect(both.plans).toHaveLength(2);
+    const first = put(both, "First", both.plans[0]);
+    await Promise.all([
+        save(page, first),
+        save(other, put(both, "Second", both.plans[1])),
+    ]);
+    await expect(save(other, put(both, "Stale", both.plans[0]))).rejects.toThrow(
+        /record changed/,
+    );
+    const latest = await openGuest(page);
+    expect(latest.revision).toBe(4);
+    expect(latest.plans.map((p) => p.name)).toEqual(["First", "Second"]);
+    expect(await save(page, first)).toEqual(latest);
+});
+
+test("receipt failure rolls back the write and retains an exportable retry", async ({
+    page,
+}) => {
+    const w = await openGuest(page);
+    const c = put(w, "Unsaved");
+    const recovery = await page.evaluate(async (input) => {
+        const original = IDBObjectStore.prototype.add;
+        IDBObjectStore.prototype.add = function (...args) {
+            if (this.name === "operations")
+                throw new DOMException("Full", "QuotaExceededError");
+            return original.apply(this, args);
+        };
+        try {
+            await window.guest.applyCommand(input);
+        } catch (e) {
+            if (!(e instanceof window.guest.StorageFailure)) throw e;
+            return JSON.parse(await window.guest.exportDraft(e).text());
+        } finally {
+            IDBObjectStore.prototype.add = original;
+        }
+    }, c);
+    expect(recovery.draft).toEqual(c);
+    expect(await page.evaluate(() => window.guest.readSnapshot())).toEqual(w);
+    expect((await save(page, recovery.draft)).revision).toBe(1);
+});
+
+test("unknown snapshots remain exportable without being reset", async ({ page }) => {
+    await openGuest(page);
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve, reject) => {
+                const request = indexedDB.open("subtotal-guest");
+                request.onsuccess = () => {
+                    const db = request.result;
+                    const tx = db.transaction("snapshots", "readwrite");
+                    tx.objectStore("snapshots").put({ schemaVersion: 99 }, "guest");
+                    tx.oncomplete = () => {
+                        db.close();
+                        resolve();
+                    };
+                    tx.onabort = () => reject(tx.error);
+                };
+                request.onerror = () => reject(request.error);
+            }),
+    );
+    await expect(page.evaluate(() => window.guest.readSnapshot())).rejects.toThrow(
+        /Cannot read/,
+    );
+    expect(
+        await page.evaluate(async () =>
+            JSON.parse(await (await window.guest.exportRecovery()).text()),
+        ),
+    ).toEqual({ schemaVersion: 99 });
+});
+
+test("blocked storage keeps a draft for retry", async ({ page }) => {
+    const w = await openGuest(page);
+    const c = put(w, "Blocked");
+    const draft = await page.evaluate(async (input) => {
+        Object.defineProperty(window, "indexedDB", {
+            get() {
+                throw new DOMException("Blocked", "SecurityError");
+            },
+        });
+        try {
+            await window.guest.applyCommand(input);
+        } catch (e) {
+            if (e instanceof window.guest.StorageFailure) return e.draft;
+            throw e;
+        }
+    }, c);
+    expect(draft).toEqual(c);
+    expect(await openGuest(page)).toEqual(w);
+    expect((await save(page, c)).revision).toBe(1);
+});

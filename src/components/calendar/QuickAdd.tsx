@@ -1,4 +1,5 @@
 "use client";
+import { useAddGuard } from "./AddDialog";
 import { todayIn } from "../../domain/billing-clock";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -21,6 +22,7 @@ export function QuickAdd({
     today: string;
     done: () => void;
 }) {
+    const mark = useAddGuard();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [download, setDownload] = useState<StorageFailure>();
@@ -38,6 +40,7 @@ export function QuickAdd({
             );
             return;
         }
+        mark("saving");
         setBusy(true);
         setDownload(undefined);
         try {
@@ -71,6 +74,7 @@ export function QuickAdd({
             });
             done();
         } catch (e) {
+            mark("dirty");
             setBusy(false);
             setError("Could not save. Check your workspace and retry.");
             if (e instanceof StorageFailure && e.draft) setDownload(e);
@@ -78,7 +82,9 @@ export function QuickAdd({
     }
     return (
         <form
-            onInput={() => {
+            onInput={(event) => {
+                const data = new FormData(event.currentTarget);
+                mark(data.get("service") || data.get("amount") ? "dirty" : "clean");
                 setDownload(undefined);
                 setError("");
             }}

@@ -1,4 +1,5 @@
 "use client";
+import { AddDialog } from "./AddDialog";
 import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -222,7 +223,7 @@ export default function Calendar() {
                     )}
                 </aside>
             </div>
-            <Dialog.Root
+            <AddDialog
                 open={!!day}
                 onOpenChange={(open) => {
                     if (!open) select(null);
@@ -313,7 +314,7 @@ export default function Calendar() {
                         )}
                     </Dialog.Content>
                 </Dialog.Portal>
-            </Dialog.Root>
+            </AddDialog>
         </>
     );
 }

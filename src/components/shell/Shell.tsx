@@ -1,4 +1,5 @@
 "use client";
+import { AddDialog } from "../calendar/AddDialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HeaderAdd } from "../calendar/QuickAdd";
@@ -67,7 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         ))}
                     </nav>
                     <div className="shell-actions">
-                        <Dialog.Root open={open} onOpenChange={setOpen}>
+                        <AddDialog open={open} onOpenChange={setOpen}>
                             <Dialog.Trigger asChild>
                                 <Button
                                     className="shell-add"
@@ -92,7 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
                                     </Dialog.Close>
                                 </Dialog.Content>
                             </Dialog.Portal>
-                        </Dialog.Root>
+                        </AddDialog>
                         <ThemePicker />
                         <Link className="shell-sign" href="/sign-in">
                             Sign in

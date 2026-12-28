@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 6 verified on Linux. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 7](#phase-7). |
+| Build status | Phase 7 verified on Linux. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 8](#phase-8). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -403,7 +403,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [04 · Domain contracts](#phase-4) · `master`
 - [x] [05 · Billing engine](#phase-5) · `feature/recurrence`
 - [x] [06 · Totals and forecasts](#phase-6) · `feature/totals`
-- [ ] [07 · Local workspace](#phase-7) · `feature/guest-storage`
+- [x] [07 · Local workspace](#phase-7) · `feature/guest-storage`
 
 ### First complete guest journey
 
@@ -784,6 +784,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 4 passed reference checks, 40 unit tests, production build and 16 browser tests. | master | Phase 5, billing engine |
 | 28 Dec 2026 | Phase 5 passed 84 unit tests, reference checks, production build and 16 Chromium tests. | feature/recurrence | Phase 6, totals and forecasts |
 | 28 Dec 2026 | Phase 6 passed 109 unit and 18 Chromium tests, production build and reference checks. | feature/totals | Phase 7, local workspace |
+| 28 Dec 2026 | Phase 7 verified independent writes, conflicts, recovery and cross-tab refresh in Chromium. | feature/guest-storage | Phase 8, app navigation |
 
 ### Phase 4 handoff
 
@@ -804,3 +805,11 @@ Use `watchBillingDay(timeZone, notify)` when building the workspace provider. It
 Use `monthTotals`, `upcomingTotals`, `rangeTotals` and `landingSummary` from `src/domain/totals.ts`. Unknown months are null. A partial tracking month contributes once to the mean. The sample card uses the fixed December 27 clock until the live demo phase.
 
 Use `forecast` and `savings` from `src/domain/forecasts.ts` for active annual rates and hypothetical savings. Category projections distribute leftover minor units by largest remainder. Keep actual renewal totals separate from annualized estimates.
+
+### Phase 7 handoff
+
+Create one `createDemo(seed)` instance for a demo session and discard it on exit. Keep it separate from the guest provider. For guests, `subscribe(receive, failed)` delivers the initial snapshot and later revisions. Dispose the subscription on exit. Keep unsaved form inputs separate from incoming snapshots.
+
+Use revision zero for a new plan. For an edit, retain both the workspace and plan revisions from when the form opened. Pass the command to `applyCommand` and reuse its operation ID only when retrying that command. A `RevisionConflict` carries the latest workspace for comparison. Never replace the draft's revision automatically to force a save.
+
+On `StorageFailure`, keep the editor open. Offer retry and `exportDraft(error)` if the command is available. Use `exportRecovery()` for an unreadable schema when IndexedDB is accessible. Both exports return JSON blobs containing personal data. Never clear the database on a read error. Wire these states into the shell and editing flows when their screens are built.

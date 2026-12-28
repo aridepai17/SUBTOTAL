@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 7 verified on Linux. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 8](#phase-8). |
+| Build status | Phase 8 verified on Linux. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 9](#phase-9). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -407,7 +407,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 
 ### First complete guest journey
 
-- [ ] [08 · App navigation](#phase-8) · `feature/shell`
+- [x] [08 · App navigation](#phase-8) · `feature/shell`
 - [ ] [09 · Calendar grid](#phase-9) · `feature/calendar`
 - [ ] [10 · Agenda and trials](#phase-10) · `feature/agenda`
 - [ ] [11 · Add and edit](#phase-11) · `feature/plan-form`
@@ -785,6 +785,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 5 passed 84 unit tests, reference checks, production build and 16 Chromium tests. | feature/recurrence | Phase 6, totals and forecasts |
 | 28 Dec 2026 | Phase 6 passed 109 unit and 18 Chromium tests, production build and reference checks. | feature/totals | Phase 7, local workspace |
 | 28 Dec 2026 | Phase 7 verified independent writes, conflicts, recovery and cross-tab refresh in Chromium. | feature/guest-storage | Phase 8, app navigation |
+| 28 Dec 2026 | Phase 8 checked guest navigation, direct entries, focus on Back, storage retry and compact safe areas in Chromium. | feature/shell | Phase 9, calendar grid |
 
 ### Phase 4 handoff
 
@@ -813,3 +814,11 @@ Create one `createDemo(seed)` instance for a demo session and discard it on exit
 Use revision zero for a new plan. For an edit, retain both the workspace and plan revisions from when the form opened. Pass the command to `applyCommand` and reuse its operation ID only when retrying that command. A `RevisionConflict` carries the latest workspace for comparison. Never replace the draft's revision automatically to force a save.
 
 On `StorageFailure`, keep the editor open. Offer retry and `exportDraft(error)` if the command is available. Use `exportRecovery()` for an unreadable schema when IndexedDB is accessible. Both exports return JSON blobs containing personal data. Never clear the database on a read error. Wire these states into the shell and editing flows when their screens are built.
+
+### Phase 8 handoff
+
+The shared layout under `/app` keeps guest storage and billing-day subscriptions alive across inner routes. Use `useWorkspace()` inside the layout for the current snapshot and local date. The public sample stays separate. Do not import a fixture into guest storage when developing the grid.
+
+Phase 9 replaces the Calendar summary with the month grid. Keep the shell’s single Add trigger, bottom clearance and theme control. The Phase 11 editor will replace the Add notice. Sign-in currently offers guest entry only. Subscription details and Settings are read-only.
+
+Keep `Screen` as the destination heading and preserve stable plan row IDs for Back navigation. When filtering arrives, restore the list view before focusing the row. Keep private search text and drafts out of URLs.

@@ -1,0 +1,56 @@
+import {
+    command,
+    parseCommand,
+    workspace,
+    type Workspace,
+    type Command,
+} from "../domain/schema";
+
+export class RevisionConflict extends Error {
+    constructor(readonly current: Workspace) {
+        super("This record changed. Review the latest version before saving.");
+    }
+}
+
+// New plans have revision zero. Saved plans use the workspace revision
+// of their last write. Never accept a stale whole-list replacement.
+export function applyLocal(current: Workspace, input: Command): Workspace {
+    const request = command.parse(input);
+    if (current.context.kind === "account" || request.workspaceId !== current.id)
+        throw new Error("Wrong local workspace");
+    const stale = request.expectedRevision !== current.revision;
+    if (request.expectedRevision > current.revision) throw new RevisionConflict(current);
+    if (request.type === "putPlan") {
+        const existing = current.plans.find((p) => p.id === request.plan.id);
+        if (
+            (existing?.revision ?? 0) !== request.plan.revision ||
+            request.plan.revision > request.expectedRevision
+        )
+            throw new RevisionConflict(current);
+    } else if (stale) throw new RevisionConflict(current);
+
+    // Only an independently checked plan write may rebase. Revalidate
+    // currency and identity against the transactional snapshot.
+    const c = parseCommand(current, { ...request, expectedRevision: current.revision });
+    const next = { ...current, revision: current.revision + 1 };
+    switch (c.type) {
+        case "putPlan": {
+            const updated = { ...c.plan, revision: next.revision };
+            const index = current.plans.findIndex((p) => p.id === updated.id);
+            next.plans = current.plans.slice();
+            if (index < 0) next.plans.push(updated);
+            else next.plans[index] = updated;
+            break;
+        }
+        case "deletePlan":
+            next.plans = current.plans.filter((p) => p.id !== c.planId);
+            break;
+        case "setPreferences":
+            next.preferences = c.preferences;
+            break;
+        case "setCurrency":
+            next.currency = c.currency;
+            break;
+    }
+    return workspace.parse(next);
+}

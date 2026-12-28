@@ -11,7 +11,7 @@ import { Button, IconButton } from "../ui/controls";
 import { demo } from "../../fixtures/samples";
 import { addDays } from "../../domain/recurrence";
 import { calendarMonth, shift, validMonth } from "./month";
-import { QuickAdd } from "./QuickAdd";
+import { PlanForm } from "../plans/PlanForm";
 import "./calendar.css";
 
 const full = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
@@ -324,7 +324,7 @@ export default function Calendar() {
                                         )}
                                     </>
                                 ) : (
-                                    <QuickAdd
+                                    <PlanForm
                                         workspace={workspace}
                                         date={day.date}
                                         today={today}

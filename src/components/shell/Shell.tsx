@@ -2,7 +2,8 @@
 import { AddDialog } from "../calendar/AddDialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HeaderAdd } from "../calendar/QuickAdd";
+import { HeaderAdd } from "../plans/HeaderAdd";
+import { PlanNotices } from "../plans/PlanNotices";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import ThemePicker from "../theme/ThemePicker";
@@ -30,79 +31,85 @@ export function Shell({ children }: { children: ReactNode }) {
     const path = usePathname();
     const [open, setOpen] = useState(false);
     return (
-        <div className="workspace">
-            <header className="border-b-2 border-line">
-                <div className="shell-width shell-bar">
-                    <Link href="/app" className="shell-brand" aria-label="Subtotal home">
-                        <ReceiptMark />
-                        Subtotal
-                    </Link>
-                    <nav aria-label="Workspace" className="shell-nav">
-                        {tabs.map(([label, href, icon]) => (
-                            <Link
-                                key={href}
-                                href={href}
-                                aria-current={
-                                    path === href ||
-                                    (href === "/app/subscriptions" &&
-                                        path.startsWith(href + "/"))
-                                        ? "page"
-                                        : undefined
-                                }
-                            >
-                                <svg
-                                    aria-hidden="true"
-                                    width="21"
-                                    height="21"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    fill="none"
-                                >
-                                    <path d={icon} />
-                                </svg>
-                                {label}
-                            </Link>
-                        ))}
-                    </nav>
-                    <div className="shell-actions">
-                        <AddDialog open={open} onOpenChange={setOpen}>
-                            <Dialog.Trigger asChild>
-                                <Button
-                                    className="shell-add"
-                                    aria-label="Add subscription"
-                                >
-                                    <span className="text-2xl" aria-hidden="true">
-                                        +
-                                    </span>
-                                    Add
-                                </Button>
-                            </Dialog.Trigger>
-                            <Dialog.Portal>
-                                <Dialog.Overlay className="ui-shade" />
-                                <Dialog.Content className="ui-modal cal-detail gap-4 p-6">
-                                    <Dialog.Title>Add subscription</Dialog.Title>
-                                    <Dialog.Description>
-                                        Monthly plan · Guest workspace
-                                    </Dialog.Description>
-                                    <HeaderAdd done={() => setOpen(false)} />
-                                    <Dialog.Close asChild>
-                                        <Button>Close</Button>
-                                    </Dialog.Close>
-                                </Dialog.Content>
-                            </Dialog.Portal>
-                        </AddDialog>
-                        <ThemePicker />
-                        <Link className="shell-sign" href="/sign-in">
-                            Sign in
+        <PlanNotices>
+            <div className="workspace">
+                <header className="border-b-2 border-line">
+                    <div className="shell-width shell-bar">
+                        <Link
+                            href="/app"
+                            className="shell-brand"
+                            aria-label="Subtotal home"
+                        >
+                            <ReceiptMark />
+                            Subtotal
                         </Link>
+                        <nav aria-label="Workspace" className="shell-nav">
+                            {tabs.map(([label, href, icon]) => (
+                                <Link
+                                    key={href}
+                                    href={href}
+                                    aria-current={
+                                        path === href ||
+                                        (href === "/app/subscriptions" &&
+                                            path.startsWith(href + "/"))
+                                            ? "page"
+                                            : undefined
+                                    }
+                                >
+                                    <svg
+                                        aria-hidden="true"
+                                        width="21"
+                                        height="21"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                        strokeWidth="1.8"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        fill="none"
+                                    >
+                                        <path d={icon} />
+                                    </svg>
+                                    {label}
+                                </Link>
+                            ))}
+                        </nav>
+                        <div className="shell-actions">
+                            <AddDialog open={open} onOpenChange={setOpen}>
+                                <Dialog.Trigger asChild>
+                                    <Button
+                                        className="shell-add"
+                                        aria-label="Add subscription"
+                                    >
+                                        <span className="text-2xl" aria-hidden="true">
+                                            +
+                                        </span>
+                                        Add
+                                    </Button>
+                                </Dialog.Trigger>
+                                <Dialog.Portal>
+                                    <Dialog.Overlay className="ui-shade" />
+                                    <Dialog.Content className="ui-modal ui-editor cal-detail gap-4 p-6">
+                                        <Dialog.Title>Add subscription</Dialog.Title>
+                                        <Dialog.Description>
+                                            Guest workspace
+                                        </Dialog.Description>
+                                        <HeaderAdd done={() => setOpen(false)} />
+                                        <Dialog.Close asChild>
+                                            <Button>Close</Button>
+                                        </Dialog.Close>
+                                    </Dialog.Content>
+                                </Dialog.Portal>
+                            </AddDialog>
+                            <ThemePicker />
+                            <Link className="shell-sign" href="/sign-in">
+                                Sign in
+                            </Link>
+                        </div>
                     </div>
-                </div>
-            </header>
-            <main className="shell-width shell-main">{children}</main>
-        </div>
+                </header>
+                <main className="shell-width shell-main">{children}</main>
+            </div>
+        </PlanNotices>
     );
 }
 

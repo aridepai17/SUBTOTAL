@@ -1,3 +1,4 @@
+import { matchesPlan } from "../domain/plan-editor";
 import {
     command,
     parseCommand,
@@ -5,6 +6,8 @@ import {
     type Workspace,
     type Command,
 } from "../domain/schema";
+
+export class DuplicatePlan extends Error {}
 
 export class RevisionConflict extends Error {
     constructor(readonly current: Workspace) {
@@ -29,6 +32,18 @@ export function applyLocal(current: Workspace, input: Command): Workspace {
             throw new RevisionConflict(current);
     } else if (stale) throw new RevisionConflict(current);
 
+    if (request.type === "putPlan") {
+        if (request.initializeCurrency && request.currency !== current.currency) {
+            if (stale || current.plans.length || request.plan.revision !== 0)
+                throw new RevisionConflict(current);
+            current = { ...current, currency: request.currency };
+        }
+        if (
+            request.confirmDuplicate === false &&
+            current.plans.some((p) => matchesPlan(p, request.plan))
+        )
+            throw new DuplicatePlan("Confirm the matching subscription before saving.");
+    }
     // Only an independently checked plan write may rebase. Revalidate
     // currency and identity against the transactional snapshot.
     const c = parseCommand(current, { ...request, expectedRevision: current.revision });

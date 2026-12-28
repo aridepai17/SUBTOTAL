@@ -31,6 +31,7 @@ test("save a monthly guest plan from an empty date and return from detail", asyn
     await cell.click();
     await page.getByText("Add on this date").click();
     await page.getByLabel("Service", { exact: true }).fill("Music");
+    await page.getByText("Continue with custom service").click();
     await page.getByLabel(/Monthly price/).fill("14.99");
     await page.getByText("Save subscription").click();
     await expect(cell).toHaveAccessibleName(/1 charge, \$14.99/);

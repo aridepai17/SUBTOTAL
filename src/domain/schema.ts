@@ -56,7 +56,14 @@ const envelope = {
 };
 export const command = z
     .discriminatedUnion("type", [
-        z.strictObject({ ...envelope, type: z.literal("putPlan"), currency, plan }),
+        z.strictObject({
+            ...envelope,
+            type: z.literal("putPlan"),
+            currency,
+            plan,
+            initializeCurrency: z.boolean().optional(),
+            confirmDuplicate: z.boolean().optional(),
+        }),
         z.strictObject({ ...envelope, type: z.literal("deletePlan"), planId: id }),
         z.strictObject({ ...envelope, type: z.literal("setPreferences"), preferences }),
         z.strictObject({ ...envelope, type: z.literal("setCurrency"), currency }),

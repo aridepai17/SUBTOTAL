@@ -1,4 +1,5 @@
 "use client";
+import { EditPlan } from "../../../../components/plans/EditPlan";
 import { demo } from "../../../../fixtures/samples";
 import { useParams, useSearchParams } from "next/navigation";
 import { Screen } from "../../../../components/shell/Shell";
@@ -35,6 +36,7 @@ export default function Detail() {
                     </p>
                 )}
             </div>
+            {!sample && <EditPlan plan={plan} />}
             <div>
                 {sample ? (
                     <>

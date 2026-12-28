@@ -15,7 +15,7 @@ const Guard = createContext<{ current: Status } | null>(null);
 
 export function useAddGuard() {
     const guard = useContext(Guard);
-    if (!guard) throw new Error("Quick Add requires an AddDialog");
+    if (!guard) throw new Error("PlanForm requires an AddDialog");
     return (status: Status) => {
         guard.current = status;
     };

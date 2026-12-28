@@ -1,40 +1,197 @@
 import Link from "next/link";
-import UpcomingSample from "../components/UpcomingSample";
 import ReceiptMark from "../components/ReceiptMark";
 import ThemePicker from "../components/theme/ThemePicker";
-
+import UpcomingSample from "../components/UpcomingSample";
+import { Entry, Questions, Jump } from "../components/landing/Controls";
+import { Preview, History } from "../components/landing/Preview";
+import { demo } from "../fixtures/samples";
+import { forecast } from "../domain/forecasts";
+import { upcomingAgenda } from "../domain/agenda";
+import { addDays } from "../domain/recurrence";
+import "../components/landing/landing.css";
+const { workspace: w, today } = demo;
+const rates = forecast(w, () => new Date(today + "T12:00:00Z"));
+const rolling = upcomingAgenda(w, today);
+const usd = (n: number) => "$" + (n / 100).toFixed(2);
+function Brand() {
+    return (
+        <div className="word">
+            <ReceiptMark />
+            Subtotal
+        </div>
+    );
+}
 export default function Home() {
     return (
-        <main className="flex min-h-dvh flex-col">
-            <header className="bg-surface border-b-2 border-line">
-                <div className="mx-auto flex min-h-[74px] max-w-7xl items-center justify-between px-4 sm:px-12">
-                    <div className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-                        <ReceiptMark />
-                        Subtotal
-                    </div>
-                    <ThemePicker />
-                </div>
+        <div className="public">
+            <header>
+                <Brand />
+                <nav aria-label="Explore">
+                    <Jump id="calendar">The calendar</Jump>
+                    <Jump id="features">Why bother</Jump>
+                    <Jump id="privacy">Privacy</Jump>
+                    <Jump id="faq">FAQ</Jump>
+                </nav>
+                <Link href="/sign-in">Sign in</Link>
+                <ThemePicker />
+                <Entry />
             </header>
-            <section className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-                <h1 className="display-title">
-                    Catch every charge
-                    <br />
-                    <span>before it catches you.</span>
-                </h1>
-                <p className="mt-6 text-muted sm:text-lg">
-                    See your subscription renewals on one calendar.
-                </p>
-                <UpcomingSample />
-                <Link
-                    className="mt-6 rounded border-2 border-line bg-action px-6 py-3 font-bold text-on-action shadow-hard"
-                    href="/app"
-                >
-                    Open the app →
-                </Link>
-            </section>
-            <footer className="border-t-2 border-line bg-surface px-4 py-5 text-sm font-bold sm:px-12">
-                Subtotal · Development preview
+            <main>
+                <section className="hero">
+                    <div className="wrap">
+                        <h1 className="display-title">
+                            Catch every charge
+                            <br />
+                            <span>before it catches you.</span>
+                        </h1>
+                        <p>
+                            That free trial ends on Saturday. Your yearly plan renews next
+                            week.
+                            <br />
+                            See it all on one subscription calendar.
+                        </p>
+                        <div className="actions">
+                            <Link className="primary" href="/demo">
+                                Take it for a spin →
+                            </Link>
+                            <Jump id="calendar">See what it does ↓</Jump>
+                        </div>
+                        <small>
+                            Free to use · No sign-in needed · Optional sync planned
+                        </small>
+                        <Preview />
+                        <Link className="primary" prefetch={false} href="/app">
+                            Start my own list →
+                        </Link>
+                    </div>
+                </section>
+                <section>
+                    <div className="wrap">
+                        <span className="sticker">Why bother</span>
+                        <h2 id="features" tabIndex={-1}>
+                            Small charges add up.
+                        </h2>
+                        <article>
+                            <div>
+                                <h3>See the yearly cost.</h3>
+                                <p>
+                                    Put weekly payments and annual renewals on the same
+                                    scale. These estimates use active plans only.
+                                </p>
+                            </div>
+                            <div className="tiles">
+                                {[
+                                    ["Monthly", usd(rates.monthly)],
+                                    ["Yearly", usd(rates.annual)],
+                                    ["Trials ending soon", String(rolling.trials.length)],
+                                ].map(([name, value]) => (
+                                    <div key={name}>
+                                        {name}
+                                        <strong>{value}</strong>
+                                    </div>
+                                ))}
+                            </div>
+                        </article>
+                        <article>
+                            <div>
+                                <h3>Know what’s next.</h3>
+                                <p>
+                                    Check the next 30 days before a trial converts or an
+                                    annual charge comes around.
+                                </p>
+                            </div>
+                            <UpcomingSample />
+                        </article>
+                        <article>
+                            <div>
+                                <h3>Spot a price hike.</h3>
+                                <p>
+                                    Follow each service across six months. A dated price
+                                    change keeps earlier charges at their original rate.
+                                </p>
+                            </div>
+                            <History />
+                        </article>
+                    </div>
+                </section>
+                <section>
+                    <div className="wrap">
+                        <h2 id="privacy" tabIndex={-1}>
+                            Your list stays yours.
+                        </h2>
+                        <div className="privacy">
+                            {[
+                                [
+                                    "▣",
+                                    "On this device",
+                                    "Guest data stays in this browser. Other browsers have their own lists.",
+                                ],
+                                [
+                                    "↻",
+                                    "Your choice to sync",
+                                    "Account sync and account deletion are planned. Today you can use the guest workspace.",
+                                ],
+                                [
+                                    "✎",
+                                    "Manual entry",
+                                    "Enter a service, price and date. No bank connection or card number required.",
+                                ],
+                                [
+                                    "◆",
+                                    "Local service tiles",
+                                    "Names, colours and initials are bundled here. No logo service sees your list.",
+                                ],
+                            ].map(([icon, title, copy]) => (
+                                <div key={title}>
+                                    <b aria-hidden="true">{icon}</b>
+                                    <h3>{title}</h3>
+                                    <p>{copy}</p>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="backup">
+                            <p>
+                                <strong>Keep your list safe.</strong> Clearing site data
+                                erases guest plans. Backup tools are planned for your
+                                personal workspace.
+                            </p>
+                            <Link prefetch={false} href="/app/settings#export">
+                                Export info
+                            </Link>
+                            <Link prefetch={false} href="/app/settings#import">
+                                Import info
+                            </Link>
+                        </div>
+                    </div>
+                </section>
+                <section>
+                    <div className="wrap">
+                        <article>
+                            <h2 id="faq" tabIndex={-1}>
+                                Frequently asked questions.
+                            </h2>
+                            <Questions />
+                        </article>
+                    </div>
+                </section>
+                <section className="closing">
+                    <div className="wrap">
+                        <h2>Ready for the next charge?</h2>
+                        <Link className="primary" prefetch={false} href="/app">
+                            Open the app →
+                        </Link>
+                        <p>
+                            Sample history starts {w.trackingStart}. The 30-day preview
+                            ends {addDays(rolling.until, -1)}.
+                        </p>
+                        <Jump id="calendar">Back to the calendar ↑</Jump>
+                    </div>
+                </section>
+            </main>
+            <footer>
+                <Brand />
+                <span>© {new Date().getFullYear()} Subtotal</span>
             </footer>
-        </main>
+        </div>
     );
 }

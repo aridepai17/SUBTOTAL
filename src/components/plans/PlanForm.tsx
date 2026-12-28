@@ -37,6 +37,7 @@ type Props = {
     date: string;
     old?: Plan;
     done: () => void;
+    saveDemo?: (command: Command) => Workspace;
 };
 export function PlanForm(props: Props) {
     const [{ workspace: w, today, date, old }] = useState(props);
@@ -134,7 +135,9 @@ export function PlanForm(props: Props) {
                 confirmDuplicate: d.confirmed,
                 plan: preview.record,
             };
-            const updated = await applyCommand(request.current);
+            const updated = props.saveDemo
+                ? props.saveDemo(request.current)
+                : await applyCommand(request.current);
             const saved = updated.plans.find((p) => p.id === identity.id);
             notify({
                 message: preview.record.name + (old ? " updated." : " added."),

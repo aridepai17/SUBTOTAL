@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 11 verified on Linux. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 12](#phase-12). |
+| Build status | Phase 12 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 13](#phase-13). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -411,7 +411,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [09 · Calendar grid](#phase-9) · `feature/calendar`
 - [x] [10 · Agenda and trials](#phase-10) · `feature/agenda`
 - [x] [11 · Add and edit](#phase-11) · `feature/plan-form`
-- [ ] [12 · Public landing](#phase-12) · `feature/landing`
+- [x] [12 · Public landing](#phase-12) · `feature/landing`
 
 ### Management and portability
 
@@ -789,6 +789,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 9 checked week layouts, keyboard navigation, crowded dates, guest saves and date focus after Back. | feature/calendar | Phase 10, agenda and trials |
 | 28 Dec 2026 | Phase 10 reconciled the split month and rolling ledger, trial alerts, compact order and empty guest state. | feature/agenda | Phase 11, add and edit |
 | 28 Dec 2026 | Phase 11 added the guest editor, trial and price previews, failed-save retry and guarded Undo. | feature/plan-form | Phase 12, public landing |
+| 29 Dec 2026 | Phase 12 verified the public calendar, section navigation and isolated demo edits. | feature/landing | Phase 13, list management |
 
 ### Phase 4 handoff
 
@@ -849,3 +850,14 @@ Open a guest subscription and choose Edit subscription. Price changes require a 
 Retry a failed save without changing the form to reuse the operation ID. Export draft downloads private plan data. Undo checks the saved plan revision and offers Review when another tab has changed it.
 
 For Phase 12, keep sample entry separate from guest storage. Check Start my own list with an existing guest subscription and confirm its history survives the trip through the demo.
+
+### Phase 12 handoff
+
+The public calendar uses the fixed sample clock. The editable demo at
+`/demo` keeps changes in memory until exit or reload. The guest calendar
+continues to use IndexedDB. The production build and 48 Chromium tests
+passed on Linux, including editing a sample and restoring a guest plan.
+
+Keep account features and backup actions labelled as planned until their
+respective phases. The backup links currently explain import and export
+in guest Settings. Phase 13 starts with the personal subscription list.

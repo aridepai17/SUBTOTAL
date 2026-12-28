@@ -149,7 +149,7 @@ export function prepare(
         )
             throw new FieldIssue(
                 "effective",
-                "Choose a date on or after the first known price.",
+                "Choose an effective date on or after the first recorded price date.",
             );
         if (priceOnly && priceOn(old, d.effective) === amountMinor)
             throw new FieldIssue("amount", "Enter a different price for this date.");

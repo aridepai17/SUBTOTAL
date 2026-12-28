@@ -346,6 +346,7 @@ function List() {
                                                 </Link>
                                                 <Menu
                                                     compact
+                                                    triggerId={"actions-" + p.id}
                                                     label={"Actions for " + p.name}
                                                     items={[
                                                         ...(lifecycleAction(p, today)
@@ -398,11 +399,26 @@ function List() {
                         plan={target}
                         workspace={w}
                         today={today}
-                        close={() => {
+                        close={(saved) => {
+                            const id = target.id;
+                            // Storage observers may render after the save completes.
+                            const remainsVisible = saved
+                                ? subscriptions(saved, today, filters).rows.some(
+                                      (row) => row.plan.id === id,
+                                  )
+                                : visible.includes(id);
                             edit("");
-                            requestAnimationFrame(() =>
-                                document.querySelector("h1")?.focus(),
-                            );
+                            requestAnimationFrame(() => {
+                                const opener = remainsVisible
+                                    ? document.getElementById("actions-" + id)
+                                    : null;
+                                (
+                                    opener ??
+                                    document.querySelector<HTMLElement>(
+                                        ".shell-screen h1",
+                                    )
+                                )?.focus();
+                            });
                         }}
                     />
                 )}

@@ -75,7 +75,9 @@ export function LifecycleActions(props: Props) {
         </>
     );
 }
-export function LifecycleDialog(props: Props & { help?: boolean; close: () => void }) {
+export function LifecycleDialog(
+    props: Props & { help?: boolean; close: (saved?: Workspace) => void },
+) {
     const [{ plan: p, workspace: w, today }] = useState(props);
     const action = lifecycleAction(p, today);
     const restart = action === "Restart";
@@ -151,7 +153,7 @@ export function LifecycleDialog(props: Props & { help?: boolean; close: () => vo
         busy.current = true;
         lock(true);
         try {
-            await applyCommand({
+            const saved = await applyCommand({
                 schemaVersion: 1,
                 operationId,
                 workspaceId: w.id,
@@ -160,7 +162,7 @@ export function LifecycleDialog(props: Props & { help?: boolean; close: () => vo
                 expectedRevision: w.revision,
                 plan: change.record,
             });
-            props.close();
+            props.close(saved);
         } catch {
             fail("Could not save. Review the latest subscription and try again.");
             lock(false);
@@ -209,7 +211,7 @@ export function LifecycleDialog(props: Props & { help?: boolean; close: () => vo
                                     I’ve cancelled it
                                 </Button>
                             )}
-                            <Button variant="secondary" onClick={props.close}>
+                            <Button variant="secondary" onClick={() => props.close()}>
                                 Close
                             </Button>
                         </>
@@ -307,7 +309,7 @@ export function LifecycleDialog(props: Props & { help?: boolean; close: () => vo
                             <Button
                                 variant="secondary"
                                 disabled={saving}
-                                onClick={props.close}
+                                onClick={() => props.close()}
                             >
                                 {restart || undo ? "Go back" : "Keep it"}
                             </Button>

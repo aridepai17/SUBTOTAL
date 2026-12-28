@@ -542,12 +542,17 @@ test("list cancellation requires approval again after the cutoff changes", async
     const p = demo.workspace.plans.find((p) => p.name === "Spotify")!;
     await save(page, put(w, p.name, { ...p, workspaceId: w.id }));
     await page.goto("/app/subscriptions");
+    const actions = page.getByRole("button", { name: "Actions for Spotify" });
     const open = async () => {
-        await page.getByRole("button", { name: "Actions for Spotify" }).click();
+        await actions.click();
         await page.getByRole("menuitem", { name: "Mark as cancelled" }).click();
     };
     await open();
     await page.getByText("Keep it").click();
+    await expect(actions).toBeFocused();
+    await open();
+    await page.keyboard.press("Escape");
+    await expect(actions).toBeFocused();
     await open();
     const date = page.getByLabel("First day without billing");
     await date.fill("2026-11-16");
@@ -560,6 +565,29 @@ test("list cancellation requires approval again after the cutoff changes", async
     await check.check();
     await confirm.click();
     await expect(page.locator(".sub-grid .cancelled")).toHaveCount(1);
+    await expect(actions).toBeFocused();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Restart" }).click();
+    await page.getByRole("button", { name: "Go back", exact: true }).click();
+    await expect(actions).toBeFocused();
     await page.goto("/app/subscriptions/" + p.id);
     await expect(page.locator(".plan-stats")).toContainText("$56.95");
+});
+
+test("list cancellation focuses the heading when the active row leaves its filter", async ({
+    page,
+}) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const p = demo.workspace.plans.find((p) => p.name === "Spotify")!;
+    await save(page, put(w, p.name, { ...p, workspaceId: w.id }));
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "active 1", exact: true }).click();
+    const actions = page.getByRole("button", { name: "Actions for Spotify" });
+    await actions.focus();
+    await actions.press("Enter");
+    await page.getByRole("menuitem", { name: "Mark as cancelled" }).press("Enter");
+    await page.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
+    await expect(actions).toHaveCount(0);
+    await expect(page.locator("h1")).toBeFocused();
 });

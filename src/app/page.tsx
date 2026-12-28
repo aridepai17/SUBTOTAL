@@ -1,3 +1,4 @@
+import Link from "next/link";
 import UpcomingSample from "../components/UpcomingSample";
 import ReceiptMark from "../components/ReceiptMark";
 import ThemePicker from "../components/theme/ThemePicker";
@@ -24,6 +25,12 @@ export default function Home() {
                     See your subscription renewals on one calendar.
                 </p>
                 <UpcomingSample />
+                <Link
+                    className="mt-6 rounded border-2 border-line bg-action px-6 py-3 font-bold text-on-action shadow-hard"
+                    href="/app"
+                >
+                    Open the app →
+                </Link>
             </section>
             <footer className="border-t-2 border-line bg-surface px-4 py-5 text-sm font-bold sm:px-12">
                 Subtotal · Development preview

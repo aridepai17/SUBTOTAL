@@ -186,3 +186,39 @@ for (const messaging of [true, false]) {
         },
     );
 }
+
+test("a guest can open a saved detail directly and return to its row", async ({
+    page,
+}) => {
+    const w = await openGuest(page);
+    const saved = await save(page, put(w, "Music"));
+    const detail = "/app/subscriptions/" + saved.plans[0].id;
+    await page.goto(detail);
+    await expect(page.locator("h1")).toHaveText("Music");
+    await page.getByText("All subscriptions").click();
+    const row = page.getByRole("link", { name: /Music/ });
+    await row.click();
+    await expect(page.locator("h1")).toHaveText("Music");
+    await page.goBack();
+    await expect(row).toBeFocused();
+    await page.goForward();
+    await expect(page.locator("h1")).toHaveText("Music");
+    await page.goBack();
+    await expect(row).toBeFocused();
+    await page.goForward();
+    await page.getByText("All subscriptions").click();
+    await expect(page.locator("h1")).toHaveText("Subscriptions");
+    await expect(page.locator("h1")).toBeFocused();
+});
+
+test("the subscription list reflects writes from another tab without reload", async ({
+    page,
+    context,
+}) => {
+    const writer = await context.newPage();
+    const w = await openGuest(writer);
+    await page.goto("/app/subscriptions");
+    await expect(page.getByText("No subscriptions yet")).toBeVisible();
+    await save(writer, put(w, "New plan"));
+    await expect(page.getByRole("link", { name: /New plan/ })).toBeVisible();
+});

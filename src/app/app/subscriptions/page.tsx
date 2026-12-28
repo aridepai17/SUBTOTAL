@@ -248,17 +248,19 @@ function List() {
                         ) : (
                             <div className="shell-panel">
                                 <div className="sub-line sub-head">
-                                    <input
-                                        type="checkbox"
-                                        aria-label="Select all visible"
-                                        checked={all}
-                                        ref={(el) => {
-                                            if (el)
-                                                el.indeterminate =
-                                                    !!chosen.length && !all;
-                                        }}
-                                        onChange={() => select(all ? [] : visible)}
-                                    />
+                                    <label className="sub-check">
+                                        <input
+                                            type="checkbox"
+                                            aria-label="Select all visible"
+                                            checked={all}
+                                            ref={(el) => {
+                                                if (el)
+                                                    el.indeterminate =
+                                                        !!chosen.length && !all;
+                                            }}
+                                            onChange={() => select(all ? [] : visible)}
+                                        />
+                                    </label>
                                     <div className="sub-grid">
                                         {[
                                             "Service",
@@ -277,20 +279,23 @@ function List() {
                                         const href = "/app/subscriptions/" + p.id;
                                         return (
                                             <div className="sub-line" key={p.id}>
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label={"Select " + p.name}
-                                                    checked={chosen.includes(p.id)}
-                                                    onChange={(e) =>
-                                                        select(
-                                                            e.target.checked
-                                                                ? [...chosen, p.id]
-                                                                : chosen.filter(
-                                                                      (id) => id !== p.id,
-                                                                  ),
-                                                        )
-                                                    }
-                                                />
+                                                <label className="sub-check">
+                                                    <input
+                                                        type="checkbox"
+                                                        aria-label={"Select " + p.name}
+                                                        checked={chosen.includes(p.id)}
+                                                        onChange={(e) =>
+                                                            select(
+                                                                e.target.checked
+                                                                    ? [...chosen, p.id]
+                                                                    : chosen.filter(
+                                                                          (id) =>
+                                                                              id !== p.id,
+                                                                      ),
+                                                            )
+                                                        }
+                                                    />
+                                                </label>
                                                 <Link
                                                     id={"plan-" + p.id}
                                                     href={href}

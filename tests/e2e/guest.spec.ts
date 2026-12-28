@@ -292,7 +292,16 @@ test("filtering clears hidden selections before pause and deletion", async ({ pa
     await search.fill("  mEDia  ");
     await expect(page.locator(".sub-line a")).toHaveCount(2);
     await page.getByText("Clear search").click();
-    await page.getByLabel("Select all visible").check();
+    for (const name of ["Select Drive", "Select all visible"]) {
+        const box = page.getByRole("checkbox", { name, exact: true });
+        const label = box.locator("..");
+        await expect(label).toHaveCSS("width", "44px");
+        await expect(label).toHaveCSS("height", "44px");
+        await label.click({ position: { x: 40, y: 4 } });
+        await expect(box).toBeChecked();
+        await expect(page).toHaveURL(/\/app\/subscriptions$/);
+        if (name === "Select Drive") await box.uncheck();
+    }
     await expect(page.getByRole("status")).toContainText("3 selected");
     await page.getByRole("combobox", { name: "Category" }).selectOption("Media");
     await expect(page.getByRole("status")).toContainText("2 selected");

@@ -93,7 +93,7 @@
 }
 .sub-line {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) 48px;
+    grid-template-columns: 44px minmax(0, 1fr) 48px;
     align-items: center;
     padding: 0 14px;
     gap: 8px;
@@ -105,6 +105,13 @@
 .sub-line:has(input:checked):not(.sub-head),
 .sub-line:not(.sub-head):hover {
     background: color-mix(in srgb, var(--brand) 13%, transparent);
+}
+.sub-check {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
 }
 .sub-line input {
     width: 20px;
@@ -167,7 +174,7 @@
     .sub-line {
         padding: 0 8px;
         gap: 6px;
-        grid-template-columns: 22px minmax(0, 1fr) 44px;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
     }
     .sub-grid {
         grid-template-columns: minmax(0, 1fr) auto;

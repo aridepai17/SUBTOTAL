@@ -222,3 +222,21 @@ test("the subscription list reflects writes from another tab without reload", as
     await save(writer, put(w, "New plan"));
     await expect(page.getByRole("link", { name: /New plan/ })).toBeVisible();
 });
+
+test("four charges share one compact marker and open in service order", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 720 });
+    const w = await openGuest(page);
+    for (const name of ["Zinc", "Bass", "Atom", "Cloud"]) await save(page, put(w, name));
+    await page.goto("/app?month=2026-12");
+    const cell = page.locator("#date-2026-12-28");
+    await expect(cell).toContainText("+3");
+    await expect(cell).toHaveAccessibleName(/4 charges, \$47.96/);
+    expect(await cell.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(44);
+    await cell.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("link")).toHaveText([/Atom/, /Bass/, /Cloud/, /Zinc/]);
+    await expect(dialog).toContainText("Daily total · $47.96");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+});

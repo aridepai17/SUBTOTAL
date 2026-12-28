@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 8 verified on Linux. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 9](#phase-9). |
+| Build status | Phase 9 verified on Linux. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 10](#phase-10). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -408,7 +408,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 ### First complete guest journey
 
 - [x] [08 · App navigation](#phase-8) · `feature/shell`
-- [ ] [09 · Calendar grid](#phase-9) · `feature/calendar`
+- [x] [09 · Calendar grid](#phase-9) · `feature/calendar`
 - [ ] [10 · Agenda and trials](#phase-10) · `feature/agenda`
 - [ ] [11 · Add and edit](#phase-11) · `feature/plan-form`
 - [ ] [12 · Public landing](#phase-12) · `feature/landing`
@@ -786,6 +786,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 28 Dec 2026 | Phase 6 passed 109 unit and 18 Chromium tests, production build and reference checks. | feature/totals | Phase 7, local workspace |
 | 28 Dec 2026 | Phase 7 verified independent writes, conflicts, recovery and cross-tab refresh in Chromium. | feature/guest-storage | Phase 8, app navigation |
 | 28 Dec 2026 | Phase 8 checked guest navigation, direct entries, focus on Back, storage retry and compact safe areas in Chromium. | feature/shell | Phase 9, calendar grid |
+| 28 Dec 2026 | Phase 9 checked week layouts, keyboard navigation, crowded dates, guest saves and date focus after Back. | feature/calendar | Phase 10, agenda and trials |
 
 ### Phase 4 handoff
 
@@ -822,3 +823,11 @@ The shared layout under `/app` keeps guest storage and billing-day subscriptions
 Phase 9 replaces the Calendar summary with the month grid. Keep the shell’s single Add trigger, bottom clearance and theme control. The Phase 11 editor will replace the Add notice. Sign-in currently offers guest entry only. Subscription details and Settings are read-only.
 
 Keep `Screen` as the destination heading and preserve stable plan row IDs for Back navigation. When filtering arrives, restore the list view before focusing the row. Keep private search text and drafts out of URLs.
+
+### Phase 9 handoff
+
+Use `calendarMonth` to share the selected month's ordered charge rows with the Phase 10 agenda. Keep Next 30 days anchored to the workspace billing day even when the user browses another month. The read-only sample uses the fixed demo clock and never writes into the guest list.
+
+The guest Add action saves a monthly plan using today's date or the selected calendar date. The full Phase 11 editor should replace Quick Add and retain the chosen date, command retry identity and storage recovery behavior. Import and the full agenda remain later work.
+
+The calendar stores its return date in the current history entry. Keep that state when linking a charge to its subscription. On compact phones the calendar scrolls above the floating Add action and bottom navigation.

@@ -1,7 +1,9 @@
 "use client";
+import { AddDialog } from "../calendar/AddDialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useEffect, type ReactNode } from "react";
+import { HeaderAdd } from "../calendar/QuickAdd";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import ThemePicker from "../theme/ThemePicker";
 import ReceiptMark from "../ReceiptMark";
@@ -26,6 +28,7 @@ const tabs = [
 ];
 export function Shell({ children }: { children: ReactNode }) {
     const path = usePathname();
+    const [open, setOpen] = useState(false);
     return (
         <div className="workspace">
             <header className="border-b-2 border-line">
@@ -65,7 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
                         ))}
                     </nav>
                     <div className="shell-actions">
-                        <Dialog.Root>
+                        <AddDialog open={open} onOpenChange={setOpen}>
                             <Dialog.Trigger asChild>
                                 <Button
                                     className="shell-add"
@@ -79,19 +82,18 @@ export function Shell({ children }: { children: ReactNode }) {
                             </Dialog.Trigger>
                             <Dialog.Portal>
                                 <Dialog.Overlay className="ui-shade" />
-                                <Dialog.Content className="ui-modal items-start gap-4 p-6">
+                                <Dialog.Content className="ui-modal cal-detail gap-4 p-6">
                                     <Dialog.Title>Add subscription</Dialog.Title>
                                     <Dialog.Description>
-                                        Adding plans isn’t available in this preview yet.
-                                        You can still browse subscriptions saved in this
-                                        browser.
+                                        Monthly plan · Guest workspace
                                     </Dialog.Description>
+                                    <HeaderAdd done={() => setOpen(false)} />
                                     <Dialog.Close asChild>
                                         <Button>Close</Button>
                                     </Dialog.Close>
                                 </Dialog.Content>
                             </Dialog.Portal>
-                        </Dialog.Root>
+                        </AddDialog>
                         <ThemePicker />
                         <Link className="shell-sign" href="/sign-in">
                             Sign in
@@ -108,25 +110,29 @@ export function Screen({
     title,
     children,
     restoreRow = false,
+    restoreDay = false,
 }: {
     title: string;
     children: ReactNode;
     restoreRow?: boolean;
+    restoreDay?: boolean;
 }) {
     const heading = useRef<HTMLHeadingElement>(null);
     useEffect(() => {
         // Let the router finish restoring the page before moving focus.
         const frame = requestAnimationFrame(() => {
-            const id = history.state?.subtotalPlan;
+            const id = restoreDay
+                ? history.state?.calendarDay
+                : history.state?.subtotalPlan;
             const target =
-                restoreRow && typeof id === "string"
-                    ? document.getElementById("plan-" + id)
+                (restoreDay || restoreRow) && typeof id === "string"
+                    ? document.getElementById((restoreDay ? "date-" : "plan-") + id)
                     : null;
             (target ?? heading.current)?.focus({ preventScroll: true });
             if (target) target.scrollIntoView({ block: "nearest" });
         });
         return () => cancelAnimationFrame(frame);
-    }, [restoreRow]);
+    }, [restoreRow, restoreDay]);
     return (
         <section className="shell-screen">
             <h1 ref={heading} tabIndex={-1}>

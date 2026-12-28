@@ -10,23 +10,12 @@ import { money } from "../shell/Views";
 import { Button, IconButton } from "../ui/controls";
 import { demo } from "../../fixtures/samples";
 import { addDays } from "../../domain/recurrence";
-import { calendarMonth, shift, validMonth } from "./month";
+import { calendarMonth, validMonth } from "./month";
 import { PlanForm } from "../plans/PlanForm";
 import "./calendar.css";
 
 const full = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
-const label = new Intl.DateTimeFormat("en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-});
-const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const arrows: Record<string, number> = {
-    ArrowLeft: -1,
-    ArrowRight: 1,
-    ArrowUp: -7,
-    ArrowDown: 7,
-};
+import { MonthBoard } from "./MonthBoard";
 function readView() {
     const params = new URLSearchParams(location.search);
     const month = params.get("month");
@@ -47,7 +36,7 @@ export default function Calendar() {
         [workspace, month, today],
     );
     const rolling = useMemo(() => upcomingAgenda(workspace, today), [workspace, today]);
-    const tiles = new Map(workspace.plans.map((p) => [p.id, p.tile]));
+
     const [cursor, setCursor] = useState("");
     const [selected, select] = useState<string | null>(null);
     const [adding, setAdding] = useState(false);
@@ -138,101 +127,24 @@ export default function Calendar() {
                         setAdding(true);
                     }}
                 />
-                <section className="cal-board shell-panel" aria-label="Billing calendar">
-                    <div className="cal-toolbar">
-                        <h2 aria-live="polite">{label.format(new Date(grid.from))}</h2>
-                        <button onClick={() => move(today.slice(0, 7), today)}>
-                            Today
-                        </button>
-                        {[-1, 1].map((n) => (
-                            <button
-                                key={n}
-                                aria-label={n < 0 ? "Previous month" : "Next month"}
-                                disabled={!validMonth(shift(month, n))}
-                                onClick={() => move(shift(month, n))}
-                            >
-                                {n < 0 ? "←" : "→"}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="cal-week" aria-hidden="true">
-                        {days.map((_, i) => (
-                            <span key={i}>{days[(i + Number(grid.monday)) % 7]}</span>
-                        ))}
-                    </div>
-                    <div key={month} className="cal-days" data-back={direction < 0}>
-                        {grid.cells.map((c, i) => {
-                            if (!c) return <span className="cal-pad" key={i} />;
-                            const count = c.charges.length;
-                            const text = full.format(new Date(c.date));
-                            const when =
-                                c.date < today
-                                    ? "Elapsed"
-                                    : c.date === today
-                                      ? "Today"
-                                      : "Upcoming";
-                            return (
-                                <button
-                                    key={c.date}
-                                    id={"date-" + c.date}
-                                    tabIndex={c.date === active ? 0 : -1}
-                                    aria-label={
-                                        text +
-                                        ", " +
-                                        count +
-                                        " charge" +
-                                        (count === 1 ? "" : "s") +
-                                        ", " +
-                                        amount(c.total) +
-                                        ", " +
-                                        when
-                                    }
-                                    aria-current={c.date === today ? "date" : undefined}
-                                    aria-haspopup="dialog"
-                                    data-selected={selected === c.date}
-                                    onFocus={() => setCursor(c.date)}
-                                    onKeyDown={(e) => {
-                                        const jump = arrows[e.key];
-                                        if (jump) {
-                                            e.preventDefault();
-                                            step(c.date, jump);
-                                        }
-                                    }}
-                                    onClick={(e) => {
-                                        origin.current = e.currentTarget;
-                                        select(c.date);
-                                        setAdding(false);
-                                    }}
-                                >
-                                    <span className="cal-num">
-                                        {Number(c.date.slice(-2))}
-                                    </span>
-                                    {count > 0 && (
-                                        <>
-                                            <span className="cal-marks">
-                                                <b
-                                                    style={{
-                                                        background: tiles.get(
-                                                            c.charges[0].planId,
-                                                        ),
-                                                    }}
-                                                >
-                                                    {Array.from(
-                                                        c.charges[0].name,
-                                                    )[0].toUpperCase()}
-                                                </b>
-                                                {count > 1 && (
-                                                    <strong>+{count - 1}</strong>
-                                                )}
-                                            </span>
-                                            {c.date > today && <i />}
-                                        </>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </section>
+                <MonthBoard
+                    dialog
+                    workspace={workspace}
+                    grid={grid}
+                    today={today}
+                    month={month}
+                    active={active}
+                    selected={selected}
+                    direction={direction}
+                    move={move}
+                    step={step}
+                    setCursor={setCursor}
+                    choose={(date, button) => {
+                        origin.current = button;
+                        select(date);
+                        setAdding(false);
+                    }}
+                />
                 <Agenda
                     workspace={workspace}
                     today={today}

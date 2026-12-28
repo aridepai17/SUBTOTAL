@@ -256,3 +256,23 @@ test("an all-paused workspace opens the paused filter", async ({ page }) => {
     await expect(page).toHaveURL(/status=paused/);
     await expect(page.getByRole("link", { name: /Music paused/ })).toBeVisible();
 });
+
+test("Undo offers review when another tab edited the creation", async ({
+    page,
+    context,
+}) => {
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByRole("button", { name: "Spotify", exact: false }).click();
+    await page.getByLabel(/Monthly price/).fill("9");
+    await page.getByText("Save subscription").click();
+    const undo = page.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeVisible();
+    const writer = await context.newPage();
+    const w = await openGuest(writer);
+    await save(writer, put(w, "Edited", w.plans[0]));
+    await undo.click();
+    await expect(page.getByText(/Edited changed since creation/)).toBeVisible();
+    await page.getByRole("link", { name: "Review", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("Edited");
+});

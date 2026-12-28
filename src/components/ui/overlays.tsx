@@ -8,14 +8,18 @@ import "./overlays.css";
 export function Menu({
     label,
     items,
+    compact = false,
 }: {
     label: string;
+    compact?: boolean;
     items: { label: string; action: () => void; disabled?: boolean }[];
 }) {
     return (
         <Dropdown.Root>
             <Dropdown.Trigger asChild>
-                <Button variant="secondary">{label} ▾</Button>
+                <Button aria-label={compact ? label : undefined} variant="secondary">
+                    {compact ? "•••" : label + " ▾"}
+                </Button>
             </Dropdown.Trigger>
             <Dropdown.Portal>
                 <Dropdown.Content
@@ -39,6 +43,7 @@ export function Menu({
 }
 
 export function Confirm({
+    cancelLabel = "Keep editing",
     open,
     onCancel,
     onConfirm,
@@ -51,6 +56,7 @@ export function Confirm({
     onConfirm: () => void;
     title: string;
     description: string;
+    cancelLabel?: string;
     action: string;
 }) {
     const origin = useRef<HTMLElement | null>(null);
@@ -82,7 +88,7 @@ export function Confirm({
                     <Dialog.Description>{description}</Dialog.Description>
                     <div className="ui-actions">
                         <Button variant="secondary" onClick={onCancel}>
-                            Keep editing
+                            {cancelLabel}
                         </Button>
                         <Button variant="danger" onClick={onConfirm}>
                             {action}

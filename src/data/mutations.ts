@@ -36,6 +36,9 @@ export function applyLocal(current: Workspace, input: Command): Workspace {
     switch (c.type) {
         case "putPlan": {
             const updated = { ...c.plan, revision: next.revision };
+            // Ordered schedules start billing at the anchor, after any free trial.
+            const firstCharge = updated.schedules[0].anchor;
+            if (firstCharge < next.trackingStart) next.trackingStart = firstCharge;
             const index = current.plans.findIndex((p) => p.id === updated.id);
             next.plans = current.plans.slice();
             if (index < 0) next.plans.push(updated);

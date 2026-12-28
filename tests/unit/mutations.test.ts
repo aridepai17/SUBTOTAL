@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
-import { demo } from "../../src/fixtures/samples";
+import { monthTotals, rangeTotals } from "../../src/domain/totals";
+import { demo, single } from "../../src/fixtures/samples";
 import { createDemo } from "../../src/data/demo";
 import { applyLocal, RevisionConflict } from "../../src/data/mutations";
 import type { Workspace, Plan, Command } from "../../src/domain/schema";
@@ -56,4 +57,64 @@ it("isolates demo instances, seed data, read copies and retries", () => {
     expect(second.readSnapshot()).toEqual(initial);
     expect(demo.workspace.plans[0].name).toBe("Netflix");
     expect(() => createDemo({ ...initial, context: { kind: "guest" } })).toThrow();
+});
+
+it("includes backdated guest charges in both Insights and Calendar", () => {
+    const guest: Workspace = {
+        ...single.workspace,
+        context: { kind: "guest" },
+        plans: [],
+    };
+    const plan = single.workspace.plans[0];
+    const clock = () => new Date(single.today);
+    const saved = applyLocal(
+        guest,
+        put(guest, {
+            ...plan,
+            schedules: [
+                {
+                    startsOn: "2026-09-01",
+                    trialStartsOn: "2026-09-01",
+                    anchor: "2026-10-14",
+                    cycle: "monthly",
+                },
+            ],
+            prices: [{ effectiveFrom: "2026-10-14", amountMinor: 1199 }],
+        }),
+    );
+    const october = monthTotals(saved, "2026-10-01", clock);
+    expect(october.total).toBe(1199);
+    const insights = rangeTotals(saved, 6, clock);
+    expect(insights.months.find((m) => m.month === "2026-10")).toMatchObject({
+        total: october.total,
+        partial: true,
+    });
+    expect(saved.trackingStart).toBe("2026-10-14");
+    expect(insights).toMatchObject({ knownMonths: 3, total: 3597 });
+});
+
+it("extends tracking on edit without moving it forward on a later correction", () => {
+    const guest: Workspace = {
+        ...single.workspace,
+        context: { kind: "guest" },
+        plans: [],
+    };
+    const plan = single.workspace.plans[0];
+    const saved = applyLocal(guest, put(guest, plan));
+    const earlier = applyLocal(
+        saved,
+        put(saved, {
+            ...saved.plans[0],
+            schedules: [
+                { startsOn: "2026-11-28", anchor: "2026-11-28", cycle: "monthly" },
+            ],
+            prices: [{ effectiveFrom: "2026-11-28", amountMinor: 1199 }],
+        }),
+    );
+    expect(earlier.trackingStart).toBe("2026-11-28");
+    const corrected = applyLocal(
+        earlier,
+        put(earlier, { ...plan, revision: earlier.plans[0].revision }),
+    );
+    expect(corrected.trackingStart).toBe("2026-11-28");
 });

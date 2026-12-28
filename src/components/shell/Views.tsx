@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { fractionDigits, type Currency } from "../../domain/schema";
 import { TextLink } from "../ui/controls";
-import { useContext } from "react";
-import { Screen, ReturnFocus } from "./Shell";
+import { Screen, rememberPlan } from "./Shell";
 
 export function money(amount: number, currency: Currency) {
     return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(
@@ -74,12 +73,9 @@ export function PlanLink({
     name: string;
     detail: string;
 }) {
-    const restore = useContext(ReturnFocus);
     return (
         <Link
-            onNavigate={() => {
-                if (restore) restore.current = id;
-            }}
+            onNavigate={() => rememberPlan(id)}
             id={"plan-" + id}
             className="shell-row"
             href={"/app/subscriptions/" + id}

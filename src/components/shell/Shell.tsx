@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useRef, useEffect, type ReactNode } from "react";
+import { useRef, useEffect, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import ThemePicker from "../theme/ThemePicker";
 import ReceiptMark from "../ReceiptMark";
@@ -9,7 +9,11 @@ import { Button } from "../ui/controls";
 import "../ui/overlays.css";
 import "./shell.css";
 
-export const ReturnFocus = createContext<{ current: string } | null>(null);
+// Keep Next's routing state and update only the list entry being left.
+export function rememberPlan(id: string) {
+    history.replaceState({ ...history.state, subtotalPlan: id }, "");
+}
+
 const tabs = [
     ["Calendar", "/app", "M3 6h18v15H3zM7 3v6m10-6v6M3 11h18M8 15h2m4 0h2"],
     ["Subscriptions", "/app/subscriptions", "M4 5h16v14H4zM4 10h16M8 15h3"],
@@ -22,10 +26,6 @@ const tabs = [
 ];
 export function Shell({ children }: { children: ReactNode }) {
     const path = usePathname();
-    const restore = useRef("");
-    useEffect(() => {
-        if (!path.startsWith("/app/subscriptions")) restore.current = "";
-    }, [path]);
     return (
         <div className="workspace">
             <header className="border-b-2 border-line">
@@ -99,9 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     </div>
                 </div>
             </header>
-            <main className="shell-width shell-main">
-                <ReturnFocus.Provider value={restore}>{children}</ReturnFocus.Provider>
-            </main>
+            <main className="shell-width shell-main">{children}</main>
         </div>
     );
 }
@@ -116,20 +114,19 @@ export function Screen({
     restoreRow?: boolean;
 }) {
     const heading = useRef<HTMLHeadingElement>(null);
-    const restore = useContext(ReturnFocus);
     useEffect(() => {
         // Let the router finish restoring the page before moving focus.
         const frame = requestAnimationFrame(() => {
+            const id = history.state?.subtotalPlan;
             const target =
-                restoreRow && restore?.current
-                    ? document.getElementById("plan-" + restore.current)
+                restoreRow && typeof id === "string"
+                    ? document.getElementById("plan-" + id)
                     : null;
-            if (restoreRow && restore) restore.current = "";
             (target ?? heading.current)?.focus({ preventScroll: true });
             if (target) target.scrollIntoView({ block: "nearest" });
         });
         return () => cancelAnimationFrame(frame);
-    }, [restore, restoreRow]);
+    }, [restoreRow]);
     return (
         <section className="shell-screen">
             <h1 ref={heading} tabIndex={-1}>

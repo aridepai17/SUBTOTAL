@@ -201,6 +201,14 @@ test("a guest can open a saved detail directly and return to its row", async ({
     await expect(page.locator("h1")).toHaveText("Music");
     await page.goBack();
     await expect(row).toBeFocused();
+    await page.goForward();
+    await expect(page.locator("h1")).toHaveText("Music");
+    await page.goBack();
+    await expect(row).toBeFocused();
+    await page.goForward();
+    await page.getByText("All subscriptions").click();
+    await expect(page.locator("h1")).toHaveText("Subscriptions");
+    await expect(page.locator("h1")).toBeFocused();
 });
 
 test("the subscription list reflects writes from another tab without reload", async ({

@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 17 verified in Linux Chromium. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 18](#phase-18). |
+| Build status | Phase 18 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 19](#phase-19). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -420,7 +420,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [15 · Lifecycle actions](#phase-15) · `feature/lifecycle`
 - [x] [16 · Preferences](#phase-16) · `feature/settings`
 - [x] [17 · Backup and recovery](#phase-17) · `feature/backup`
-- [ ] [18 · Calendar files](#phase-18) · `feature/ical`
+- [x] [18 · Calendar files](#phase-18) · `feature/ical`
 
 ### Accounts and analysis
 
@@ -795,6 +795,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 29 Dec 2026 | Phase 15 added cancellation, restart and renewal previews. | feature/lifecycle | Phase 16, preferences |
 | 29 Dec 2026 | Phase 16 added guest preferences, reminder previews and local JSON downloads. | feature/settings | Phase 17, backup and recovery |
 | 29 Dec 2026 | Phase 17 added portable backups, preview, restore and clear with undo. | feature/backup | Phase 18, calendar files |
+| 29 Dec 2026 | Phase 18 added local calendar downloads, selection and reminder previews. | feature/ical | Phase 19, database ownership |
 
 ### Phase 4 handoff
 
@@ -917,3 +918,11 @@ local preferences and reminder lead.
 - A newer workspace revision invalidates approval. Restore, clear and undo use the existing IndexedDB snapshot and operation receipt transaction. An invalid file or failed transaction must leave both stores unchanged.
 - Clear keeps currency, time zone and preferences. Undo is held in memory while Settings remains open at the cleared revision. After leaving or changing the workspace, recovery requires a saved backup. Provider billing is unaffected.
 - Phase 18 adds calendar file generation. Keep calendar event fields separate from private JSON history.
+
+### Phase 18 handoff
+
+- Open Add to calendar from Calendar or Settings. The landing preview and demo export labelled samples on the sample clock. A saved reminder lead is shared across these views.
+- Export the next 30 days or 12 months from today. Each subscription with charges in the interval appears once in the picker. A file-specific lead leaves Settings unchanged.
+- The writer emits explicit all-day events with exclusive ends and a display alarm. Files include service names and scheduled prices. Keep exported files private. Notes and payment nicknames are excluded.
+- A download is a snapshot. Remove superseded events before re-importing. A cancellation changes future exports and cannot remove events already imported.
+- Parser checks covered February 28, March 31, three-day alarms and re-export after cancellation. Before release, import into a disposable calendar in a real client and verify alarm handling and duplicate behavior. Never use a personal calendar for automated tests.

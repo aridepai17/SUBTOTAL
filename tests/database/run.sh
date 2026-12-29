@@ -22,4 +22,5 @@ for migration in supabase/migrations/*.sql; do
     "${db[@]}" -1 -f "$migration"
 done
 "${db[@]}" -f tests/database/ownership.sql
-echo 'Database ownership checks passed'
+"${db[@]}" -f tests/database/websites.sql
+echo 'Database ownership and website checks passed'

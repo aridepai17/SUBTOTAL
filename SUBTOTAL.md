@@ -931,7 +931,7 @@ local preferences and reminder lead.
 ### Phase 19 handoff
 
 - Run `bash tests/database/run.sh` with PostgreSQL 17 tools on PATH as a non-root user. The runner creates a disposable cluster, installs simulated Auth identities and applies the migrations in order. Never run the fixture SQL against a shared database.
-- For staging, apply only the two files in `supabase/migrations` in timestamp order. Verify privileges and two real sessions before enabling account access. Keep request bodies out of logs.
+- For staging, apply the SQL files in `supabase/migrations` in timestamp order. Verify privileges and two real sessions before enabling account access. Keep request bodies out of logs.
 - Call `subtotal_open(p_currency, p_zone)` once a session is verified. Reopening returns the same workspace ID. `subtotal_snapshot()` returns null before initialization. Validate the response with the workspace schema and handle errors separately.
 - Pass a version 1 command to `subtotal_apply(cmd)` for putPlan, deletePlan, setPreferences or setCurrency. The result is the committed revision. Reuse the identical command for a retry. On a stale revision, refetch and reconcile before issuing a new operation. Recreate a deleted plan with a fresh ID.
 - Phase 20 supplies real authentication. Phase 21 connects account reads, sync and invalidation. Keep bulk changes and guest migration out of the single-plan API until their transaction boundaries are defined. Guest and demo storage remain local.

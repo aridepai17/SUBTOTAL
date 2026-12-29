@@ -356,6 +356,9 @@ export function InsightsPanel({
                                 {e.before !== undefined && e.after !== undefined
                                     ? " · " + format(e.before) + " → " + format(e.after)
                                     : ""}
+                                {e.beforeCycle && e.afterCycle
+                                    ? " · " + e.beforeCycle + " → " + e.afterCycle
+                                    : ""}
                             </span>
                         </li>
                     ))}

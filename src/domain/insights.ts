@@ -1,37 +1,48 @@
-import type { Workspace } from "./schema";
+import type { Cycle, Workspace } from "./schema";
 import { rangeTotalsOn } from "./totals";
 import { forecastOn } from "./forecasts";
 
+type ChangeDetails = {
+    before?: number;
+    after?: number;
+    beforeCycle?: Cycle;
+    afterCycle?: Cycle;
+};
+
 export function changes(w: Workspace, from: string, through: string) {
-    const events: {
+    const events: ({
         id: string;
         name: string;
         date: string;
         action: string;
-        before?: number;
-        after?: number;
-    }[] = [];
+    } & ChangeDetails)[] = [];
     for (const plan of w.plans) {
-        const add = (date: string, action: string, before?: number, after?: number) => {
+        const add = (date: string, action: string, details: ChangeDetails = {}) => {
             if (date >= from && date <= through)
                 events.push({
                     id: plan.id,
                     name: plan.name,
                     date,
                     action,
-                    before,
-                    after,
+                    ...details,
                 });
         };
         add(plan.schedules[0].startsOn, "Added");
+        plan.schedules.forEach(({ startsOn, cycle }, i) => {
+            const previous = plan.schedules[i - 1]?.cycle;
+            if (previous !== undefined && previous !== cycle)
+                add(startsOn, "Billing frequency changed", {
+                    beforeCycle: previous,
+                    afterCycle: cycle,
+                });
+        });
         plan.prices.forEach(({ effectiveFrom, amountMinor }, i) => {
             const previous = plan.prices[i - 1]?.amountMinor;
             if (previous !== undefined && previous !== amountMinor)
                 add(
                     effectiveFrom,
                     previous < amountMinor ? "Price increased" : "Price decreased",
-                    previous,
-                    amountMinor,
+                    { before: previous, after: amountMinor },
                 );
         });
         for (const period of plan.lifecycle) {

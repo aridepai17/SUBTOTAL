@@ -122,3 +122,40 @@ for (const width of [375, 851, 1280]) {
         await expect(page.locator(".in-changes")).toContainText("$10.99 → $11.99");
     });
 }
+
+test("What changed explains a new billing frequency with an unchanged price", async ({
+    page,
+}) => {
+    const p = single.workspace.plans[0];
+    const before = await seed(page, {
+        ...single.workspace,
+        trackingStart: "2026-10-01",
+        plans: [
+            {
+                ...p,
+                prices: [{ effectiveFrom: "2026-10-01", amountMinor: 1199 }],
+                schedules: [
+                    {
+                        startsOn: "2026-10-01",
+                        anchor: "2026-10-01",
+                        cycle: "monthly",
+                        endsBefore: "2026-12-01",
+                    },
+                    { startsOn: "2026-12-01", anchor: "2026-12-01", cycle: "weekly" },
+                ],
+            },
+        ],
+    });
+    await page.goto("/app/insights");
+    const change = page
+        .locator(".in-changes li")
+        .filter({ hasText: "Billing frequency changed" });
+    await expect(change).toContainText("monthly → weekly");
+    await expect(change.locator("time")).toHaveAttribute("datetime", "2026-12-01");
+    await expect(page.locator(".in-changes")).not.toContainText(
+        /Price increased|Price decreased/,
+    );
+    await expect(page.locator(".in-metrics dd").nth(2)).toHaveText("$623.48");
+    await page.addScriptTag({ content: adapter });
+    expect(await page.evaluate(() => window.guest.readSnapshot())).toEqual(before);
+});

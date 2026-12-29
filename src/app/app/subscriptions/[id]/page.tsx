@@ -1,4 +1,6 @@
 "use client";
+import { displayDate } from "../../../../domain/preferences";
+
 import { EditPlan } from "../../../../components/plans/EditPlan";
 import { demo } from "../../../../fixtures/samples";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
@@ -68,6 +70,8 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
         ) : (
             <Unavailable />
         );
+    const showDate = (d: string) =>
+        sample ? d : displayDate(d, w.preferences.dateFormat);
     const amount = (n: number) => money(n, w.currency);
     const action = info.status === "paused" ? "Resume" : "Pause";
     function preview(plan: Plan, action: Management["action"]) {
@@ -154,16 +158,16 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                 {error && <p role="alert">{error}</p>}
                 {info.status === "trial" && info.date === info.segment.anchor && (
                     <p>
-                        First charge on {info.segment.anchor} · {amount(info.rate)}{" "}
-                        {info.segment.cycle}. Cancel with the service before this date to
-                        avoid the charge.
+                        First charge on {showDate(info.segment.anchor)} ·{" "}
+                        {amount(info.rate)} {info.segment.cycle}. Cancel with the service
+                        before this date to avoid the charge.
                     </p>
                 )}
                 <div className="plan-stats">
                     <div>
                         Next charge
                         <b>{info.next === undefined ? "None" : amount(info.next)}</b>
-                        {info.date}
+                        {info.date && showDate(info.date)}
                     </div>
                     <div>
                         Annual equivalent<b>{amount(info.annual)}</b>
@@ -173,7 +177,7 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                     </div>
                     <div>
                         Estimated spend<b>{amount(info.total)}</b>Since{" "}
-                        {p.schedules[0].anchor}
+                        {showDate(p.schedules[0].anchor)}
                     </div>
                 </div>
                 <section>
@@ -186,7 +190,9 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                         <ol>
                             {p.prices.map((r) => (
                                 <li key={r.effectiveFrom}>
-                                    <time>{r.effectiveFrom}</time>
+                                    <time dateTime={r.effectiveFrom}>
+                                        {showDate(r.effectiveFrom)}
+                                    </time>
                                     {r.effectiveFrom > today && <mark>Scheduled</mark>}
                                     <b>{amount(r.amountMinor)}</b>
                                 </li>
@@ -204,7 +210,7 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                         <ol>
                             {info.rows.slice(0, count).map((r) => (
                                 <li key={r.date}>
-                                    <time>{r.date}</time>
+                                    <time dateTime={r.date}>{showDate(r.date)}</time>
                                     <b>{amount(r.amountMinor)}</b>
                                 </li>
                             ))}
@@ -227,7 +233,7 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                     <p>Billing cycle · {info.segment.cycle}</p>
                     <p>
                         Original billing day · {Number(p.schedules[0].anchor.slice(-2))}{" "}
-                        (first date {p.schedules[0].anchor})
+                        (first date {showDate(p.schedules[0].anchor)})
                     </p>
                     <p>Category · {p.category}</p>
                     {p.paymentNickname && <p>Payment method · {p.paymentNickname}</p>}

@@ -40,7 +40,7 @@ test("preset trial supports zero-decimal currency and guarded undo", async ({ pa
     await page.getByLabel(/Yearly price/).fill("1200");
     await page.getByLabel("Free trial").check();
     await page.getByLabel("Trial conversion date").fill("2035-01-31");
-    await expect(page.locator(".plan-preview")).toContainText("2035-01-31");
+    await expect(page.locator(".plan-preview")).toContainText("31/01/2035");
     await page.getByText("Save subscription").click();
     await expect(page.getByRole("link", { name: /Spotify/ })).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();

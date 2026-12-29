@@ -1,4 +1,6 @@
 "use client";
+import { displayDate, compactDate } from "../../domain/preferences";
+
 import Link from "next/link";
 import { useState } from "react";
 import type { Workspace } from "../../domain/schema";
@@ -15,7 +17,10 @@ const short = new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
 });
 const long = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
-const format = (date: string) => short.format(new Date(date));
+const format = (date: string, w: Workspace) =>
+    w.context.kind === "demo"
+        ? short.format(new Date(date))
+        : compactDate(date, w.preferences.dateFormat);
 function detail(row: Occurrence, sample: boolean) {
     return "/app/subscriptions/" + row.planId + (sample ? "?sample=1" : "");
 }
@@ -116,7 +121,9 @@ export function AgendaSummary({
                 <div className="agenda-meta">
                     <span>
                         {upcoming
-                            ? format(today) + " – " + format(addDays(rolling.until, -1))
+                            ? format(today, w) +
+                              " – " +
+                              format(addDays(rolling.until, -1), w)
                             : "Month total"}
                     </span>
                     <span>
@@ -184,7 +191,11 @@ export function Agenda({
                     </h3>
                     {next ? (
                         <button onClick={() => jump(next)}>
-                            Next charge · {long.format(new Date(next))} →
+                            Next charge ·{" "}
+                            {sample
+                                ? long.format(new Date(next))
+                                : displayDate(next, w.preferences.dateFormat)}{" "}
+                            →
                         </button>
                     ) : (
                         <p>No later charges scheduled.</p>
@@ -209,7 +220,7 @@ export function Agenda({
                             }
                             onClick={() => jump(row.date)}
                         >
-                            {row.date === today ? "Today" : format(row.date)}
+                            {row.date === today ? "Today" : format(row.date, w)}
                         </button>
                         <Link
                             href={detail(row, sample)}

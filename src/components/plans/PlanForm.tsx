@@ -1,4 +1,6 @@
 "use client";
+import { displayDate } from "../../domain/preferences";
+
 import { useState, useRef, useContext, type FormEvent } from "react";
 import {
     currency,
@@ -48,6 +50,7 @@ type Props = {
 };
 export function PlanForm(props: Props) {
     const [{ workspace: w, today, date, old }] = useState(props);
+    const showDate = (value: string) => displayDate(value, w.preferences.dateFormat);
     const [d, set] = useState(() => startDraft(w, date, today, old));
     const [identity] = useState(() => ({
         id: old?.id ?? crypto.randomUUID(),
@@ -345,7 +348,7 @@ export function PlanForm(props: Props) {
                                 <div className="max-h-36 overflow-auto">
                                     {preview.affected.map((row) => (
                                         <p key={row.date}>
-                                            {row.date} ·{" "}
+                                            {showDate(row.date)} ·{" "}
                                             {money(row.amountMinor, w.currency)} →{" "}
                                             {money(preview.amountMinor, w.currency)}
                                         </p>
@@ -399,17 +402,23 @@ export function PlanForm(props: Props) {
                         {preview && (
                             <div className="plan-preview" aria-live="polite">
                                 {preview.firstNew && !preview.previous && (
-                                    <div>First new charge {preview.firstNew}.</div>
+                                    <div>
+                                        First new charge {showDate(preview.firstNew)}.
+                                    </div>
                                 )}
                                 {preview.previous && (
                                     <div>
-                                        Last old charge {preview.previous}. First new
-                                        charge {preview.firstNew ?? "not scheduled"}.
+                                        Last old charge {showDate(preview.previous)}.
+                                        First new charge{" "}
+                                        {preview.firstNew
+                                            ? showDate(preview.firstNew)
+                                            : "not scheduled"}
+                                        .
                                     </div>
                                 )}
                                 {preview.next ? (
                                     <>
-                                        Next charge on {preview.next} ·{" "}
+                                        Next charge on {showDate(preview.next)} ·{" "}
                                         {money(preview.rate!, d.currency)}{" "}
                                         {preview.nextCycle}.
                                     </>
@@ -418,8 +427,8 @@ export function PlanForm(props: Props) {
                                 )}
                                 {!old && d.anchor < today && (
                                     <div>
-                                        Charges from {d.anchor} will count toward spending
-                                        history.
+                                        Charges from {showDate(d.anchor)} will count
+                                        toward spending history.
                                     </div>
                                 )}
                             </div>

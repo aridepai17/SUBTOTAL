@@ -20,3 +20,6 @@ export function reminderDate(date: string, days: number) {
         return null;
     }
 }
+export function compactDate(date: string, format: Preferences["dateFormat"]) {
+    return format === "iso" ? date.slice(5) : displayDate(date, format).slice(0, 5);
+}

@@ -1,3 +1,4 @@
+import { displayDate } from "../../domain/preferences";
 import { applyLocal } from "../../data/mutations";
 import { planDetail } from "../../domain/detail";
 import type { Management } from "../../domain/manage";
@@ -14,7 +15,9 @@ export function managementPreview(w: Workspace, command: Management) {
                 action === "Resume" ? after.plans.find((x) => x.id === p.id)! : p;
             const info = planDetail(w, target, date);
             const event = info.date
-                ? info.date + " · " + money(info.next!, w.currency)
+                ? displayDate(info.date, w.preferences.dateFormat) +
+                  " · " +
+                  money(info.next!, w.currency)
                 : "None";
             const history =
                 action === "Delete"
@@ -39,9 +42,11 @@ export function managementPreview(w: Workspace, command: Management) {
             ? "This permanently removes the selected subscriptions and their charge history."
             : action === "Pause"
               ? "Tracking stops from " +
-                date +
+                displayDate(date, w.preferences.dateFormat) +
                 " until resume. Your provider may still charge you."
-              : "Tracking resumes from " + date + " without filling in skipped payments.";
+              : "Tracking resumes from " +
+                displayDate(date, w.preferences.dateFormat) +
+                " without filling in skipped payments.";
     return [warning, "This does not change billing with the provider.", ...lines].join(
         "\n",
     );

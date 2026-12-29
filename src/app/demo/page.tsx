@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { createDemo } from "../../data/demo";
 import { demo } from "../../fixtures/samples";
-import { Preview, History } from "../../components/landing/Preview";
+import { InsightsPanel } from "../../components/charts/Insights";
+import { Preview } from "../../components/landing/Preview";
 import { AddDialog } from "../../components/calendar/AddDialog";
 import { PlanForm } from "../../components/plans/PlanForm";
 import ThemePicker from "../../components/theme/ThemePicker";
@@ -50,7 +51,11 @@ export default function Sandbox() {
                         Insights
                     </button>
                 </div>
-                {insights ? <History workspace={w} /> : <Preview workspace={w} />}
+                {insights ? (
+                    <InsightsPanel workspace={w} today={demo.today} />
+                ) : (
+                    <Preview workspace={w} />
+                )}
                 <h2>Try changing a price</h2>
                 <AddDialog
                     open={!!selected}

@@ -8,7 +8,7 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 22 implemented. Live provider and second-device checks pending. |
+| Build status | Phase 23 implemented. Live provider and second-device checks pending. |
 | Start here | Follow the [Phase 20 setup guide](docs/phase-20-setup.md) and the [Phase 21 handoff](#phase-21-handoff) before rollout. |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
@@ -428,7 +428,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [ ] [20 · Real authentication](#phase-20) · `feature/auth` · staging check pending
 - [ ] [21 · Migration and sync](#phase-21) · `feature/sync`
 - [x] [22 · Offline and conflicts](#phase-22) · `feature/offline`
-- [ ] [23 · Insights and savings](#phase-23) · `feature/insights`
+- [x] [23 · Insights and savings](#phase-23) · `feature/insights`
 - [ ] [24 · Account exit](#phase-24) · `feature/account-exit`
 
 ### Release
@@ -961,3 +961,12 @@ local preferences and reminder lead.
 - Reconnect with the same verified account. Expect both edits in order. In a second run, delete the original on another device while the first browser is offline. Reconnect and compare each draft with the account. Discarding both must leave the plan deleted. Explicit recreation must produce a single new plan, even when applying the next draft.
 - Expire the first session before reconnecting. Verify that a different account sees no pending changes. Return to the original account and check that replay resumes. Normal sign-out waits for pending work to be resolved.
 - Run the local auth fixture with `pnpm exec playwright test auth.spec.ts --workers=1` after a production build. Repeat with disposable staging accounts before release. An older client cannot drain queued changes, so finish syncing before rolling back.
+
+
+### Phase 23 handoff
+
+- Open Insights in the demo. The December 2026 fixture totals $245.82 for July through December. The average is $40.97, the projected annual rate is $684.64 and the remaining scheduled amount is $2.99.
+- Select October and check that the dated rows total $42.47. Use Left, Right, Home and End to move between months. Switch to 12 months and verify that months before July display a dash and the average stays unchanged. Expand the table to compare service amounts.
+- The change log runs from the start of the chosen range through the workspace billing date, newest first. Price changes compare successive effective prices. Category bars use current active rates, including the monthly share of annual subscriptions.
+- Select Spotify and Amazon Prime in What if. Expect $282.88 per year and $23.57 per month. Clear the selection or leave Insights to reset it. The preview issues no workspace command.
+- Test an empty guest workspace and a single month with charges. Both offer Add subscription. Only the empty list links to the demo. Check the app at 375, 851 and 1280 pixels in both themes before release.

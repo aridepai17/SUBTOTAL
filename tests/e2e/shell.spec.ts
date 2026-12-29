@@ -12,7 +12,9 @@ test("guest navigation persists through Back, theme changes and guest entry", as
     await expect(page.locator("h1")).toBeFocused();
     await expect(nav.locator("[aria-current]")).toHaveText("Insights");
     await nav.getByText("Settings").click();
-    await expect(page.getByText("Guest workspace")).toBeVisible();
+    await expect(
+        page.getByRole("heading", { name: "Guest workspace", exact: true }),
+    ).toBeVisible();
     await page.goBack();
     await expect(page.locator("h1")).toHaveText("Insights");
     await page.getByRole("link", { name: "Subtotal home" }).click();
@@ -30,7 +32,9 @@ test("guest navigation persists through Back, theme changes and guest entry", as
 
 test("guest Settings respects the bottom inset at compact widths", async ({ page }) => {
     await page.goto("/app/settings");
-    await expect(page.getByText("Guest workspace")).toBeVisible();
+    await expect(
+        page.getByRole("heading", { name: "Guest workspace", exact: true }),
+    ).toBeVisible();
     await page.addStyleTag({ content: ".workspace{--safe:34px}" });
     for (const width of [320, 375, 851, 1024, 1280]) {
         await page.setViewportSize({ width, height: 500 });

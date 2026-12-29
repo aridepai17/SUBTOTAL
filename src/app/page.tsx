@@ -159,7 +159,7 @@ export default function Home() {
                                 Export JSON
                             </Link>
                             <Link prefetch={false} href="/app/settings#import">
-                                Import info
+                                Import backup
                             </Link>
                         </div>
                     </div>

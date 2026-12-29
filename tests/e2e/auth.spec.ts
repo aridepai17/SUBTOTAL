@@ -555,3 +555,135 @@ for (const scenario of ["cancellation", "restart", "committed"] as const) {
         expect(cloud!.revision).toBe(revision + 1);
     });
 }
+
+for (const scenario of ["deleted", "changed", "expired", "lost", "recreated"] as const) {
+    test(`reconcile two offline edits after reconnect · ${scenario}`, async ({
+        page,
+        context,
+    }) => {
+        test.setTimeout(60000);
+        await page.goto("/sign-in?next=/app/subscriptions");
+        await page.getByText("Continue with Google").click();
+        await expect(page.getByText("No subscriptions yet")).toBeVisible();
+        await page.getByRole("button", { name: "Add subscription" }).click();
+        await page.getByLabel("Service", { exact: true }).fill("Offline test");
+        await page.getByText("Continue with custom service").click();
+        await page.getByLabel(/Monthly price/).fill("8.99");
+        await page.getByText("Save subscription").click();
+        await page.getByRole("link", { name: /Offline test/ }).click();
+        await expect(page.locator("h1")).toHaveText("Offline test");
+        const initial = cloud!;
+        const plan = initial.plans[0];
+        await context.setOffline(true);
+        await expect(page.getByText(/Your drafts are kept/)).toBeVisible();
+        for (const name of ["First draft", "Last draft"]) {
+            await page.getByText("Edit subscription", { exact: true }).click();
+            await page.getByLabel("Service", { exact: true }).fill(name);
+            await page.getByText("Save changes", { exact: true }).click();
+            await expect(page.locator("h1")).toHaveText(name);
+        }
+        await expect(page.getByText(/2 pending changes/)).toBeVisible();
+        expect(cloud).toEqual(initial);
+        if (scenario === "expired") {
+            const cookies = await context.cookies();
+            await context.clearCookies();
+            await context.setOffline(false);
+            await page.goto("/app/subscriptions");
+            await expect(page.getByText("No subscriptions yet")).toBeVisible();
+            expect(cloud).toEqual(initial);
+            const other = crypto.randomUUID();
+            let foreignWrites = 0;
+            await page.route("**/auth/session", (route) =>
+                route.fulfill({ json: { state: "member", owner: other } }),
+            );
+            await page.route("**/auth/workspace", (route) => {
+                if (route.request().postDataJSON().commands) foreignWrites++;
+                return route.fulfill({
+                    json: {
+                        ...initial,
+                        id: other,
+                        context: { kind: "account", ownerId: other },
+                        plans: [],
+                        revision: 0,
+                    },
+                });
+            });
+            await page.reload();
+            await expect(page.getByText(/Signed in ·/)).toBeVisible();
+            await expect(page.getByText("No subscriptions yet")).toBeVisible();
+            await expect(page.getByText(/pending changes/)).toHaveCount(0);
+            expect(foreignWrites).toBe(0);
+            await page.unroute("**/auth/session");
+            await page.unroute("**/auth/workspace");
+            await context.addCookies(cookies);
+            await page.reload();
+        } else {
+            if (scenario === "lost") {
+                let attempts = 0;
+                await page.route("**/auth/workspace", async (route) => {
+                    if (route.request().postDataJSON().commands && ++attempts <= 2) {
+                        await route.fetch();
+                        return route.abort();
+                    }
+                    return route.continue();
+                });
+            } else {
+                cloud = {
+                    ...initial,
+                    revision: initial.revision + 1,
+                    plans:
+                        scenario === "deleted" || scenario === "recreated"
+                            ? []
+                            : [
+                                  {
+                                      ...plan,
+                                      name: "Remote version",
+                                      revision: initial.revision + 1,
+                                  },
+                              ],
+                };
+            }
+            await context.setOffline(false);
+        }
+        if (scenario === "expired" || scenario === "lost") {
+            if (scenario === "lost") {
+                await expect(page.getByText(/Sync interrupted/)).toBeVisible();
+                await page.reload();
+            }
+            await expect.poll(() => cloud?.plans[0]?.name).toBe("Last draft");
+            expect(cloud!.revision).toBe(initial.revision + 2);
+            await expect(
+                page.getByRole("region", { name: "Pending changes" }),
+            ).toHaveCount(0);
+            return;
+        }
+        await expect(page.getByText("Review changes before syncing")).toBeVisible();
+        await page.reload();
+        await expect(page.getByText("First draft", { exact: true })).toBeVisible();
+        if (scenario === "recreated") {
+            await page.getByText("Recreate subscription").click();
+            await expect(page.getByText("Last draft", { exact: true })).toBeVisible();
+            const recreated = cloud!.plans[0];
+            expect(recreated.id).not.toBe(plan.id);
+            await page.getByText("Use my version").click();
+            await expect.poll(() => cloud?.plans[0]?.name).toBe("Last draft");
+            expect(cloud!.plans).toHaveLength(1);
+            expect(cloud!.plans[0].id).toBe(recreated.id);
+            return;
+        }
+        if (scenario === "deleted") expect(cloud!.plans).toHaveLength(0);
+        else expect(cloud!.plans[0].name).toBe("Remote version");
+        await page.getByText("Discard this edit").click();
+        await expect(page.getByText("Last draft", { exact: true })).toBeVisible();
+        if (scenario === "deleted") expect(cloud!.plans).toHaveLength(0);
+        else expect(cloud!.plans[0].name).toBe("Remote version");
+        await page
+            .getByText(
+                scenario === "deleted" ? "Recreate subscription" : "Use my version",
+            )
+            .click();
+        await expect.poll(() => cloud?.plans[0]?.name).toBe("Last draft");
+        expect(cloud!.plans).toHaveLength(1);
+        expect(cloud!.plans[0].id === plan.id).toBe(scenario === "changed");
+    });
+}

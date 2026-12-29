@@ -8,7 +8,7 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 21 implemented. Live provider and second-device checks pending. |
+| Build status | Phase 22 implemented. Live provider and second-device checks pending. |
 | Start here | Follow the [Phase 20 setup guide](docs/phase-20-setup.md) and the [Phase 21 handoff](#phase-21-handoff) before rollout. |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
@@ -427,7 +427,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [19 · Database ownership](#phase-19) · `feature/database`
 - [ ] [20 · Real authentication](#phase-20) · `feature/auth` · staging check pending
 - [ ] [21 · Migration and sync](#phase-21) · `feature/sync`
-- [ ] [22 · Offline and conflicts](#phase-22) · `feature/offline`
+- [x] [22 · Offline and conflicts](#phase-22) · `feature/offline`
 - [ ] [23 · Insights and savings](#phase-23) · `feature/insights`
 - [ ] [24 · Account exit](#phase-24) · `feature/account-exit`
 
@@ -953,3 +953,11 @@ local preferences and reminder lead.
 - Run the auth Playwright suite to simulate a lost response after commit. It verifies that the same import is replayed once. The test uses a local provider and isolated browser contexts. Keep the phase unchecked until live verification.
 - New accounts start in USD and the opening browser's time zone. An empty account can adopt the imported currency. A populated account cannot mix currencies. Decisions live in browser storage by owner, guest ID and revision. Clearing site data removes this history and the local list.
 - Phase 22 covers durable pending writes. A retry within an open import reuses the exact commands. After closing an uncertain import, refresh and review the account before choosing whether to add anything else.
+
+### Phase 22 handoff
+
+- In an already loaded member workspace, disconnect the browser. Edit the same subscription twice. Check the pending count after each save. Only plan saves and preference edits queue offline. Reconnect for deletion, bulk actions, currency changes and imports.
+- Queued changes live in IndexedDB on this device. Keep site data until the pending count clears. A cold offline launch is outside this phase. If verification fails while the browser reports a connection, keep the open draft and retry after verification.
+- Reconnect with the same verified account. Expect both edits in order. In a second run, delete the original on another device while the first browser is offline. Reconnect and compare each draft with the account. Discarding both must leave the plan deleted. Explicit recreation must produce a single new plan, even when applying the next draft.
+- Expire the first session before reconnecting. Verify that a different account sees no pending changes. Return to the original account and check that replay resumes. Normal sign-out waits for pending work to be resolved.
+- Run the local auth fixture with `pnpm exec playwright test auth.spec.ts --workers=1` after a production build. Repeat with disposable staging accounts before release. An older client cannot drain queued changes, so finish syncing before rolling back.

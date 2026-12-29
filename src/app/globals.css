@@ -74,10 +74,88 @@ body {
     box-shadow: var(--hard-shadow);
 }
 .theme-picker:active {
-    transform: translate(4px, 4px);
     box-shadow: none;
 }
 :focus-visible {
     outline: 3px solid var(--action);
     outline-offset: 5px;
+}
+
+/* Keep the buttons and their focus in place while the selection moves. */
+@media (prefers-reduced-motion: no-preference) {
+    .theme-picker,
+    .cal-toolbar button,
+    .public .primary {
+        transition:
+            transform 100ms ease-out,
+            box-shadow 100ms ease-out;
+    }
+    @media (hover: hover) {
+        .theme-picker:hover,
+        .cal-toolbar button:enabled:hover,
+        .public .primary:hover {
+            transform: translateY(-1px);
+        }
+    }
+    .theme-picker:active,
+    .cal-toolbar button:enabled:active,
+    .public .primary:active {
+        transform: translate(2px, 2px);
+        transition-duration: 70ms;
+    }
+    .theme-picker:active {
+        transform: translate(4px, 4px);
+    }
+    :is(.agenda-switch, .switcher) {
+        position: relative;
+        isolation: isolate;
+        --pad: 10px;
+    }
+    .agenda-switch {
+        --pad: 8px;
+    }
+    :is(.agenda-switch, .switcher)::before {
+        content: "";
+        position: absolute;
+        inset: var(--pad) auto var(--pad) var(--pad);
+        width: calc(50% - var(--pad) - 3px);
+        background: var(--action);
+        border-radius: 4px;
+        z-index: -1;
+        transition: transform 140ms ease-out;
+    }
+    :is(.agenda-switch, .switcher):has(button:last-child[aria-pressed="true"])::before {
+        transform: translateX(calc(100% + 6px));
+    }
+    :is(.agenda-switch, .switcher) button[aria-pressed] {
+        background: transparent;
+        transition: color 140ms ease-out;
+    }
+    .charge,
+    .cal-days button {
+        transition: background-color 150ms ease-out;
+    }
+    .agenda-list,
+    .ledger .charge {
+        animation: period-month 140ms ease-out;
+    }
+    .cal-layout:has(.agenda-switch button:last-child[aria-pressed="true"]) .agenda-list,
+    .ledger:has(.switcher button:last-child[aria-pressed="true"]) .charge {
+        animation-name: period-upcoming;
+    }
+    @keyframes period-month {
+        from {
+            opacity: 0.35;
+        }
+    }
+    @keyframes period-upcoming {
+        from {
+            opacity: 0.35;
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ui-action:enabled:active {
+        box-shadow: none;
+    }
 }

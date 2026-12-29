@@ -63,7 +63,6 @@
     box-shadow: var(--small-shadow);
 }
 .public .primary:active {
-    transform: translate(2px, 2px);
     box-shadow: none;
 }
 .public .sticker {
@@ -371,7 +370,9 @@
 .question > div {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 180ms;
+    transition:
+        grid-template-rows 180ms ease-out,
+        padding-bottom 180ms ease-out;
 }
 .question [aria-hidden="false"] {
     grid-template-rows: 1fr;
@@ -491,11 +492,15 @@
         padding: 36px 0;
     }
     .public header .theme-picker {
-        width: 38px;
-        height: 38px;
+        width: 44px;
+        height: 44px;
     }
 }
 @media (prefers-reduced-motion: reduce) {
+    .question [aria-expanded="true"] span:before {
+        content: "−";
+        transform: none;
+    }
     .question > div,
     .question span:before {
         transition: none;

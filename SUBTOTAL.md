@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 20 implemented. Local provider fixtures passed. Live email and Google checks pending. |
-| Start here | Follow the [Phase 20 setup guide](docs/phase-20-setup.md) before starting Phase 21. |
+| Build status | Phase 21 implemented. Live provider and second-device checks pending. |
+| Start here | Follow the [Phase 20 setup guide](docs/phase-20-setup.md) and the [Phase 21 handoff](#phase-21-handoff) before rollout. |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -798,6 +798,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 29 Dec 2026 | Phase 18 added local calendar downloads, selection and reminder previews. | feature/ical | Phase 19, database ownership |
 | 29 Dec 2026 | Phase 19 added owner policies, account snapshots and atomic writes. | feature/database | Phase 20, real authentication |
 | 29 Dec 2026 | Phase 20 added Google and email sign-in with server verification. | feature/auth | Verify both providers on staging, then Phase 21 |
+| 29 Dec 2026 | Phase 21 connected account lists and browser import review. | feature/sync | Verify staging sync before Phase 22 |
 
 ### Phase 4 handoff
 
@@ -941,5 +942,14 @@ local preferences and reminder lead.
 
 - Follow [the setup guide](docs/phase-20-setup.md) for a fresh staging project, the existing migrations, Google consent settings, hosted email links and the preview deployment. Keep the Phase 20 checkbox open until the live provider checks pass.
 - The server exchanges a PKCE code, verifies the user, sets HTTP-only cookies and redirects to an allowed workspace path. Account status refreshes on app entry, tab visibility and history restoration. Starting another login in the same browser can replace the previous pending flow.
-- Signed-in users still edit the guest workspace. Account reads check a nullable owner-scoped snapshot and expose only status. Phase 21 must connect account storage, first-workspace creation, O7 review and sync. Never assume a successful login is a backup.
 - Playwright starts the app with loopback-only test settings. The provider fixture runs on port 3117 and requires no real Google or Supabase credentials. Use a separate browser profile for the live walkthrough.
+
+### Phase 21 handoff
+
+- Run the staging setup guide from `feature/sync`. Check the project reference and migration history. Apply the batch migration before deploying account writes. No new environment variables are needed.
+- Use synthetic subscriptions in a fresh browser profile. Add a guest plan, then sign in. Check the account email and local count. Escape defers the prompt. Reload and select **Keep my account list only**. Reload again and confirm the list is empty and the prompt stays closed.
+- Open **Settings → Review browser list** and select **Add them to my account**. Confirm one subscription appears. Review again, keep the account version and confirm there is still only one. The browser copy is retained and visible after sign-out.
+- On a second device, sign in to the same account. Edit the price there, then foreground the original tab. Watch for the updated price. A visible tab also polls every 30 seconds. Confirm a different account sees none of the imported records.
+- Run the auth Playwright suite to simulate a lost response after commit. It verifies that the same import is replayed once. The test uses a local provider and isolated browser contexts. Keep the phase unchecked until live verification.
+- New accounts start in USD and the opening browser's time zone. An empty account can adopt the imported currency. A populated account cannot mix currencies. Decisions live in browser storage by owner, guest ID and revision. Clearing site data removes this history and the local list.
+- Phase 22 covers durable pending writes. A retry within an open import reuses the exact commands. After closing an uncertain import, refresh and review the account before choosing whether to add anything else.

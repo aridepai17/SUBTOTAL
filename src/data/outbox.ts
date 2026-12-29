@@ -3,7 +3,12 @@ import { offlineEdit, type Edit } from "./conflicts";
 import { z } from "zod";
 
 export type Queue = { items: Edit[]; reviewTail?: boolean; review: boolean };
-export type SyncStatus = { count: number; conflict?: Edit; failed?: boolean };
+export type SyncStatus = {
+    count: number;
+    edits?: Edit[];
+    conflict?: Edit;
+    failed?: boolean;
+};
 const schema = z.strictObject({
     items: z.array(command.transform(offlineEdit)),
     reviewTail: z.boolean().optional(),

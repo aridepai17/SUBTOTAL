@@ -1,4 +1,5 @@
 "use client";
+import { AccountExit } from "./AccountExit";
 import { AccountLink } from "../../../components/Account";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { CalendarExport } from "../../../components/calendar/CalendarExport";
@@ -214,6 +215,7 @@ export default function Settings() {
                     />
                 </section>
                 <p role="status">{notice}</p>
+                {review && <AccountExit key={workspace.id} />}
                 {!review && (
                     <>
                         <section className="shell-panel" id="export">

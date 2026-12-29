@@ -14,6 +14,8 @@ let challenge = "",
     cloudError = false,
     deny = false,
     used = false;
+let verification: "valid" | "error" | "different" = "valid";
+let verificationRequests = 0;
 const callback = "http://127.0.0.1:3100/auth/callback";
 const server = createServer(async (req, res) => {
     const url = new URL(req.url!, "http://127.0.0.1:3117");
@@ -63,7 +65,16 @@ const server = createServer(async (req, res) => {
         });
     }
     if (req.headers.authorization === "Bearer fixture-access") {
-        if (url.pathname === "/auth/v1/user") return reply(user);
+        if (url.pathname === "/auth/v1/user") {
+            verificationRequests++;
+            if (verification === "error")
+                return reply({ message: "Verification failed" }, 403);
+            return reply(
+                verification === "different"
+                    ? { ...user, id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }
+                    : user,
+            );
+        }
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (url.pathname === "/rest/v1/rpc/subtotal_snapshot")
             return cloudError ? reply({ message: "offline" }, 400) : reply(null);
@@ -83,6 +94,8 @@ test.afterAll(async () => {
 test.beforeEach(() => {
     sent = challenge = "";
     deny = used = cloudError = false;
+    verification = "valid";
+    verificationRequests = 0;
 });
 test("email requires verification and restores the requested page", async ({
     page,
@@ -229,3 +242,48 @@ test("restored sign-in releases the Google navigation lock", async ({ page }) =>
     await expect(page.getByText("Check your email")).toBeVisible();
     expect(sent).toBe("person@example.org");
 });
+
+for (const failure of ["error", "different"] as const) {
+    test(`successful exchange with ${failure} user verification commits no session cookies`, async ({
+        page,
+        context,
+    }) => {
+        verification = failure;
+        await page.goto("/sign-in?next=/app/settings");
+        await page.getByLabel("Email address").fill("person@example.org");
+        await page.getByText("Send sign-in link").click();
+        await expect(page.getByText("Check your email")).toBeVisible();
+        expect(challenge).not.toBe("");
+
+        const response = await page.request.get("/auth/callback?code=fresh", {
+            maxRedirects: 0,
+        });
+        expect(used).toBe(true);
+        expect(verificationRequests).toBe(1);
+        expect(response.status()).toBe(303);
+        expect(response.headers()["location"]).toBe(
+            "/sign-in?next=%2Fapp%2Fsettings&reason=expired",
+        );
+        expect(
+            response
+                .headersArray()
+                .filter(({ name }) => name.toLowerCase() === "set-cookie"),
+        ).toEqual([]);
+        expect(
+            (await context.cookies()).filter(({ name }) =>
+                /^subtotal-auth(\.\d+)?$/.test(name),
+            ),
+        ).toEqual([]);
+
+        await page.goto(response.headers()["location"]);
+        await expect(page.locator("main").getByRole("alert")).toContainText(
+            "invalid, expired or already used",
+        );
+        await expect(
+            page.getByRole("button", { name: "Continue with Google" }),
+        ).toBeEnabled();
+        expect(await (await page.request.get("/auth/session")).json()).toEqual({
+            state: "guest",
+        });
+    });
+}

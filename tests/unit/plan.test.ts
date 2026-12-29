@@ -56,7 +56,26 @@ it("rejects an invalid conversion or restart", () => {
         valid({ lifecycle: [{ kind: "cancelled", startsOn: start, endsBefore: end }] }),
     ).toBe(false);
 });
-it.each(["broken", "http://example.org", "https://name:pass@example.org"])(
-    "rejects invalid website %s",
-    (website) => expect(valid({ website })).toBe(false),
-);
+it.each([
+    "https://münchen.example",
+    "https://[2001:db8::1]/",
+    "https://example.org/a b",
+    "https://example.org/?email=a@b",
+    "HTTPS://example.org:8443/path",
+    "https://%65xample.org",
+    "https://@example.org",
+    "https:///example.org",
+])("preserves supported website %s", (website) => {
+    expect(plan.parse({ ...sample, website }).website).toBe(website);
+});
+it.each([
+    "broken",
+    "http://example.org",
+    "https://name:pass@example.org",
+    "https://user@example.org",
+    "https://[not-an-ip]/",
+    "https://example.org:99999",
+    "https://",
+    "https://us\ter@example.org",
+    "javascript:alert(1)",
+])("rejects invalid website %s", (website) => expect(valid({ website })).toBe(false));

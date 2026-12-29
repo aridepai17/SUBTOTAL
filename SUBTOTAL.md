@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 18 verified in Linux Chromium. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 19](#phase-19). |
+| Build status | Phase 19 verified on PostgreSQL 17.12 with simulated auth. Hosted verification pending. |
+| Start here | Read the first visit below, then begin [Phase 20](#phase-20). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -424,7 +424,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 
 ### Accounts and analysis
 
-- [ ] [19 · Database ownership](#phase-19) · `feature/database`
+- [x] [19 · Database ownership](#phase-19) · `feature/database`
 - [ ] [20 · Real authentication](#phase-20) · `feature/auth`
 - [ ] [21 · Migration and sync](#phase-21) · `feature/sync`
 - [ ] [22 · Offline and conflicts](#phase-22) · `feature/offline`
@@ -796,6 +796,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 29 Dec 2026 | Phase 16 added guest preferences, reminder previews and local JSON downloads. | feature/settings | Phase 17, backup and recovery |
 | 29 Dec 2026 | Phase 17 added portable backups, preview, restore and clear with undo. | feature/backup | Phase 18, calendar files |
 | 29 Dec 2026 | Phase 18 added local calendar downloads, selection and reminder previews. | feature/ical | Phase 19, database ownership |
+| 29 Dec 2026 | Phase 19 added owner policies, account snapshots and atomic writes. | feature/database | Phase 20, real authentication |
 
 ### Phase 4 handoff
 
@@ -926,3 +927,11 @@ local preferences and reminder lead.
 - The writer emits explicit all-day events with exclusive ends and a display alarm. Files include service names and scheduled prices. Keep exported files private. Notes and payment nicknames are excluded.
 - A download is a snapshot. Remove superseded events before re-importing. A cancellation changes future exports and cannot remove events already imported.
 - Parser checks covered February 28, March 31, three-day alarms and re-export after cancellation. Before release, import into a disposable calendar in a real client and verify alarm handling and duplicate behavior. Never use a personal calendar for automated tests.
+
+### Phase 19 handoff
+
+- Run `bash tests/database/run.sh` with PostgreSQL 17 tools on PATH as a non-root user. The runner creates a disposable cluster, installs simulated Auth identities and applies the migrations in order. It also uses the bundled PostgreSQL dblink extension to exercise two simultaneous writers. Never run the fixture SQL against a shared database.
+- For staging, apply the SQL files in `supabase/migrations` in timestamp order. Verify privileges and two real sessions before enabling account access. Keep request bodies out of logs.
+- Call `subtotal_open(p_currency, p_zone)` once a session is verified. Reopening returns the same workspace ID. `subtotal_snapshot()` returns null before initialization. Validate the response with the workspace schema and handle errors separately.
+- Pass a version 1 command to `subtotal_apply(cmd)` for putPlan, deletePlan, setPreferences or setCurrency. The result is the committed revision. Reuse the identical command for a retry. On a stale revision, refetch and reconcile before issuing a new operation. Recreate a deleted plan with a fresh ID.
+- Phase 20 supplies real authentication. Phase 21 connects account reads, sync and invalidation. Keep bulk changes and guest migration out of the single-plan API until their transaction boundaries are defined. Guest and demo storage remain local.

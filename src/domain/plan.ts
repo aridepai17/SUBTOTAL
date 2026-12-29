@@ -48,7 +48,7 @@ export const plan = z
         tile: z.string().regex(/^#[0-9a-f]{6}$/i),
         paymentNickname: label.optional(),
         website: z
-            .httpUrl()
+            .url()
             .refine((url) => {
                 const parsed = URL.parse(url);
                 return (

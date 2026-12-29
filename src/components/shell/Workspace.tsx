@@ -4,6 +4,7 @@ import type { SyncStatus } from "../../data/outbox";
 import { SyncNotice } from "./SyncNotice";
 import { Shell } from "./Shell";
 import { useIdentity, AccountNotice } from "../Account";
+import { memberKey } from "../../data/exit";
 import { account } from "../../data/account";
 import { MergeDialog, decisionKey } from "../MergeDialog";
 import { readSnapshot, applyCommand, subscribe, exportRecovery } from "../../data/guest";
@@ -96,6 +97,9 @@ const Repository = createContext<{
     readSnapshot: typeof readSnapshot;
     applyCommand: typeof applyCommand;
     review?: () => void;
+    deleting?: boolean;
+    edits?: SyncStatus["edits"];
+    discardQueue?: ReturnType<typeof account>["discardQueue"];
 }>({ readSnapshot, applyCommand });
 export const useRepository = () => useContext(Repository);
 export function WorkspaceRoot({ children }: { children: ReactNode }) {
@@ -131,8 +135,15 @@ function Member({
     const [workspace, publish] = useState<Workspace>();
     const { canWrite } = useIdentity();
     const [sync, setSync] = useState<SyncStatus>({ count: 0 });
+    const [deleting, mark] = useState(false);
     const [repo] = useState(() =>
-        account(owner, publish, () => canWrite(owner), setSync),
+        account(
+            owner,
+            publish,
+            () => canWrite(owner),
+            setSync,
+            () => mark(true),
+        ),
     );
     const [local, open] = useState<Workspace>();
     const [today, tick] = useState("");
@@ -146,11 +157,16 @@ function Member({
     useEffect(() => {
         let active = true;
         async function start() {
-            const [, guest] = await Promise.all([
+            const [member, guest] = await Promise.all([
                 repo.readSnapshot(),
                 readSnapshot().catch(() => null),
             ]);
             if (!active) return;
+            try {
+                localStorage.setItem(memberKey(owner), member.id);
+            } catch {
+                /* Optional metadata */
+            }
             loaded(true);
             if (!guest) {
                 say("Browser data unavailable. Retry from Settings.");
@@ -168,10 +184,10 @@ function Member({
             }
             open(guest);
         }
+        const stop = repo.watch(report);
         void start().catch(() => {
             if (active) fail(true);
         });
-        const stop = repo.watch(report);
         return () => {
             active = false;
             stop();
@@ -197,9 +213,16 @@ function Member({
         );
     if (!ready || !workspace || !today) return <Skeleton />;
     return (
-        <Repository.Provider value={{ ...repo, review }}>
+        <Repository.Provider value={{ ...repo, review, deleting, edits: sync.edits }}>
             <Context.Provider value={{ workspace, today }}>
                 <Shell>
+                    <span hidden data-private-workspace="" />
+                    {deleting && (
+                        <p role="alert">
+                            Account deletion is pending. Writes are blocked. Retry from
+                            Settings.
+                        </p>
+                    )}
                     <SyncNotice
                         sync={sync}
                         workspace={workspace}
@@ -213,7 +236,7 @@ function Member({
                     {notice && <p role="status">{notice}</p>}
                     {children}
                 </Shell>
-                {local && (
+                {local && !deleting && (
                     <MergeDialog
                         local={local}
                         cloud={workspace}

@@ -31,11 +31,19 @@ export async function POST(req: NextRequest) {
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
     const { client, commit, options } = connect(req, config);
     try {
+        const input = await req.json().catch(() => null);
+        const verified = await client.auth.getUser();
+        if (!verified.data.user || verified.data.user.id !== input?.owner)
+            return json({ error: "session" }, 401);
         const { error } = await client.auth.signOut({ scope: "local" });
         if (error) return json({ error: "retry" }, 503);
         const response = commit(json({ state: "guest" }));
         for (const { name } of req.cookies.getAll())
-            if (name.startsWith("subtotal-auth") || name === "subtotal-return")
+            if (
+                name.startsWith("subtotal-auth") ||
+                name === "subtotal-return" ||
+                name === "subtotal-recent"
+            )
                 response.cookies.set(name, "", { ...options, maxAge: 0 });
         return response;
     } catch {

@@ -8,6 +8,8 @@ import {
     useCallback,
     type ReactNode,
 } from "react";
+import { exitKey } from "../data/exit";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { entry } from "../lib/supabase/paths";
@@ -64,8 +66,34 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             }
         }
         function restore(e: PageTransitionEvent) {
-            if (e.persisted) void refresh();
+            if (e.persisted) {
+                reset();
+                document.documentElement.style.visibility = "";
+            }
         }
+        function reset() {
+            controller?.abort();
+            verified.current = undefined;
+            flushSync(() => set({ state: "checking" }));
+            void refresh();
+        }
+        function hide() {
+            if (verified.current || document.querySelector("[data-private-workspace]"))
+                document.documentElement.style.visibility = "hidden";
+        }
+        function storage(e: StorageEvent) {
+            if (e.key === exitKey) reset();
+        }
+        let channel: BroadcastChannel | undefined;
+        try {
+            channel = new BroadcastChannel(exitKey);
+            channel.onmessage = reset;
+        } catch {
+            /* Storage fallback */
+        }
+        window.addEventListener("storage", storage);
+        window.addEventListener(exitKey, reset);
+        window.addEventListener("pagehide", hide);
         function disconnect() {
             controller?.abort();
             unavailable();
@@ -78,6 +106,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         window.addEventListener("offline", disconnect);
         return () => {
             controller?.abort();
+            channel?.close();
+            window.removeEventListener("storage", storage);
+            window.removeEventListener(exitKey, reset);
+            window.removeEventListener("pagehide", hide);
             window.removeEventListener("subtotal-session", refresh);
             window.removeEventListener("pageshow", restore);
             document.removeEventListener("visibilitychange", refresh);

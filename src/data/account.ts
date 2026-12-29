@@ -1,4 +1,11 @@
-import { checkedQueue, exclusive, outbox, type SyncStatus, type Queue } from "./outbox";
+import {
+    checkedQueue,
+    exclusive,
+    exitGeneration,
+    outbox,
+    type SyncStatus,
+    type Queue,
+} from "./outbox";
 import { StorageFailure } from "./guest";
 import { offlineEdit, replacement } from "./conflicts";
 import { workspace, type Command, type Workspace } from "../domain/schema";
@@ -34,15 +41,27 @@ export function account(
     publish: (w: Workspace) => void,
     canWrite: () => boolean,
     status?: (state: SyncStatus) => void,
+    onDeletion?: () => void,
 ) {
+    let deleting = false;
+    let closed = false;
+    let stopped = false;
+    let lifetime = 0;
+    let generation: string | undefined;
+    function requireOpen() {
+        if (closed || stopped)
+            throw Error("Account workspace closed. Reopen it before saving.");
+    }
     const pending = new Map<string, { fingerprint: string; commands: Command[] }>();
     function requireVerified() {
-        if (!canWrite()) throw Error("Verify your account before saving.");
+        requireOpen();
+        if (deleting || !canWrite()) throw Error("Verify your account before saving.");
     }
     let checkingSession = false;
     let current: Workspace | undefined;
     let channel: BroadcastChannel | undefined;
     async function request(commands?: Command[]) {
+        requireOpen();
         const body = JSON.stringify({
             owner,
             zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -67,8 +86,13 @@ export function account(
                     throw new RangeError("Request rejected");
                 checkingSession = false;
                 const w = workspace.parse(await response.json());
+                requireOpen();
                 if (w.context.kind !== "account" || w.context.ownerId !== owner)
                     throw new RangeError("Owner changed");
+                if (response.headers?.get("Subtotal-Deletion") === "pending") {
+                    deleting = true;
+                    onDeletion?.();
+                }
                 if (!current || current.id !== w.id || current.revision < w.revision) {
                     current = w;
                     if (!status) publish(w);
@@ -92,7 +116,23 @@ export function account(
         return w;
     }
     function lock<T>(work: () => Promise<T>) {
-        return status ? exclusive(owner, work) : work();
+        const started = lifetime;
+        if (!status) return work();
+        return exclusive(owner, async () => {
+            requireOpen();
+            if (started !== lifetime) throw Error("Account workspace closed.");
+            const latest = await exitGeneration(owner);
+            requireOpen();
+            if (started !== lifetime) throw Error("Account workspace closed.");
+            if (generation !== undefined && generation !== latest) {
+                closed = true;
+                pending.clear();
+                current = undefined;
+                requireOpen();
+            }
+            generation = latest;
+            return work();
+        });
     }
     async function load(w: Workspace) {
         return status
@@ -102,11 +142,13 @@ export function account(
     function show(q: Queue, failed = false) {
         status?.({
             count: q.items.length,
+            edits: structuredClone(q.items),
             conflict: q.review ? q.items[0] : undefined,
             failed,
         });
     }
     async function persist(q: Queue) {
+        requireOpen();
         await outbox(owner, q);
         // The message is only an invalidation. Receivers read their own owner-scoped
         // queue under the same lock, without receiving any subscription data.
@@ -173,7 +215,7 @@ export function account(
         if (!status) return w;
         const q = await load(w);
         show(q);
-        if (!canWrite()) return w;
+        if (deleting || !canWrite()) return w;
         return replay(q);
     }
     function sync() {
@@ -215,6 +257,22 @@ export function account(
                 }
             }),
         readSnapshot: sync,
+        discardQueue: (reviewed: Queue["items"]) =>
+            lock(async () => {
+                if (!current || !status) throw Error("Account unavailable");
+                const q = await load(current);
+                if (
+                    !reviewed.length ||
+                    JSON.stringify(q.items) !== JSON.stringify(reviewed)
+                ) {
+                    show(q);
+                    throw Error("Pending edits changed");
+                }
+                const empty = { items: [], review: false };
+                await persist(empty);
+                show(empty);
+                publish(current);
+            }),
         resolve: (id: string, revision: number, useLocal: boolean) =>
             lock(async () => {
                 requireVerified();
@@ -265,6 +323,8 @@ export function account(
                 const q = await load(current).catch((error) => {
                     throw new StorageFailure(error, c);
                 });
+                requireOpen();
+                if (deleting) throw Error("Deletion pending");
                 if (status && !navigator.onLine) {
                     const edit = offlineEdit(c);
                     const view = publishQueued(current, q);
@@ -289,6 +349,7 @@ export function account(
                 }
             }),
         watch(report: (failed: boolean) => void) {
+            stopped = false;
             const refresh = (message?: MessageEvent | Event) => {
                 if (!navigator.onLine) {
                     if (status && (message?.type === "message" || !document.hidden))
@@ -312,6 +373,8 @@ export function account(
             window.addEventListener("offline", refresh);
             document.addEventListener("visibilitychange", refresh);
             return () => {
+                stopped = true;
+                lifetime++;
                 clearInterval(timer);
                 channel?.close();
                 channel = undefined;

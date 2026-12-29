@@ -14,6 +14,7 @@ const user = {
     user_metadata: {},
     created_at: "2026-01-01T00:00:00Z",
 };
+let deletions = 0;
 let challenge = "",
     sent = "",
     cloudError = false,
@@ -69,6 +70,20 @@ const server = createServer(async (req, res) => {
             token_type: "bearer",
         });
     }
+    if (req.headers.apikey === "sb_secret_disposable_fixture") {
+        if (url.pathname === "/auth/v1/admin/users/" + user.id && req.method === "GET")
+            return reply(user);
+        if (url.pathname === "/rest/v1/rpc/subtotal_begin_exit")
+            return reply(data.actor === user.id && data.expected === cloud?.revision);
+        if (
+            url.pathname === "/auth/v1/admin/users/" + user.id &&
+            req.method === "DELETE"
+        ) {
+            if (++deletions === 1) return reply({ message: "retry" }, 400);
+            cloud = null;
+            return reply(user);
+        }
+    }
     if (req.headers.authorization === "Bearer fixture-access") {
         if (url.pathname === "/auth/v1/user") {
             verificationRequests++;
@@ -82,7 +97,9 @@ const server = createServer(async (req, res) => {
         }
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (url.pathname === "/rest/v1/rpc/subtotal_snapshot")
-            return cloudError ? reply({ message: "offline" }, 400) : reply(cloud);
+            return cloudError
+                ? reply({ message: "offline" }, 400)
+                : reply(deletions && cloud ? { ...cloud, deletionPending: true } : cloud);
         if (url.pathname === "/rest/v1/rpc/subtotal_open") {
             cloud ??= {
                 schemaVersion: 1,
@@ -122,6 +139,7 @@ test.afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 test.beforeEach(() => {
+    deletions = 0;
     cloud = null;
     receipts.clear();
     sent = challenge = "";
@@ -845,3 +863,223 @@ test("a stale offline plan editor can reopen at the queued revision", async ({
     await expect.poll(() => cloud?.plans[0]?.name).toBe("Second edit");
     expect(cloud!.revision).toBe(initial.revision + 2);
 });
+
+test("account exit rejects stale verification and retries provider cleanup", async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(60000);
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await page.getByRole("button", { name: "Delete account", exact: true }).click();
+    const confirm = page.getByRole("button", { name: "Permanently delete account" });
+    await expect(confirm).toBeDisabled();
+    const cookies = await context.cookies();
+    await context.clearCookies({ name: "subtotal-recent" });
+    await page.getByLabel("Type DELETE").fill("DELETE");
+    await confirm.click();
+    await expect(page.getByText(/Sign out, then sign back/)).toBeVisible();
+    expect(deletions).toBe(0);
+    await context.addCookies(cookies.filter((c) => c.name === "subtotal-recent"));
+    await confirm.click();
+    await expect(page.getByText(/Deletion pending/)).toBeVisible();
+    expect(deletions).toBe(1);
+    expect(cloud).toBeTruthy();
+    await page.reload();
+    await expect(page.getByText(/Account deletion is pending/)).toBeVisible();
+    await page.getByRole("button", { name: "Resume deletion" }).click();
+    await page.getByLabel("Type DELETE").fill("DELETE");
+    await page.getByRole("button", { name: "Retry deletion" }).click();
+    await expect(page).toHaveURL("http://127.0.0.1:3100/");
+    expect(deletions).toBe(2);
+    expect(cloud).toBeNull();
+    expect(await (await page.request.get("/auth/session")).json()).toEqual({
+        state: "guest",
+    });
+});
+
+test("account exit keeps guest history across clear, sign-out, Back and a second tab", async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(60000);
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Service", { exact: true }).fill("Music");
+    await page.getByText("Continue with custom service").click();
+    await page.getByLabel(/Monthly price/).fill("2.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByRole("link", { name: /Music/ })).toBeVisible();
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await page.getByText("Add them to my account").click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    const prefs = cloud!.preferences;
+    const download = page.waitForEvent("download");
+    await page.getByText("Export account JSON").click();
+    await download;
+    await page.getByRole("button", { name: "Clear list", exact: true }).click();
+    await page.getByText("Confirm clear").click();
+    await expect(page.getByText("Account list cleared.")).toBeVisible();
+    expect(cloud!.plans).toEqual([]);
+    expect(cloud!.preferences).toEqual(prefs);
+    const peer = await context.newPage();
+    await peer.goto("/app/settings");
+    await expect(peer.getByText("Account data", { exact: true })).toBeVisible();
+    await page.goto("/app/subscriptions");
+    await page.goto("/app/settings");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("http://127.0.0.1:3100/");
+    await expect(peer.getByText("Guest workspace", { exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("link", { name: /Music/ })).toBeVisible();
+    await expect(page.getByText(/Signed in ·/)).toHaveCount(0);
+    expect(
+        await page.evaluate(() =>
+            Object.keys(localStorage).filter(
+                (k) =>
+                    k.startsWith("subtotal.lastExport.") ||
+                    k.startsWith("subtotal-import:"),
+            ),
+        ),
+    ).toEqual([]);
+});
+
+test("account exit protects edits queued after discard confirmation opens", async ({
+    page,
+    context,
+}) => {
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const date = page.getByLabel("Date format");
+    await expect(date).toHaveValue("iso");
+    await context.setOffline(true);
+    await expect(page.getByText(/Your drafts are kept/)).toBeVisible();
+    await date.selectOption("day-first");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByText(/Sync or resolve/)).toBeVisible();
+    await page.getByText("Discard pending edits").click();
+    await page.getByLabel("Reminder lead").selectOption("7");
+    await expect(page.getByText(/2 pending changes/)).toBeVisible();
+    await page.getByText("Confirm discard").click();
+    await expect(page.getByText(/Could not discard/)).toBeVisible();
+    await page.getByText("Discard pending edits").click();
+    await page.getByText("Confirm discard").click();
+    await expect(date).toHaveValue("iso");
+    await expect(page.getByText(/2 pending changes/)).toHaveCount(0);
+});
+
+for (const succeeds of [true, false]) {
+    test(`account exit ${succeeds ? "rejects" : "retains"} an offline edit waiting on the sign-out lock`, async ({
+        page,
+        context,
+    }) => {
+        test.setTimeout(60000);
+        await page.goto("/sign-in?next=/app/settings");
+        await page.getByText("Continue with Google").click();
+        await expect(page.getByLabel("Date format")).toHaveValue("iso");
+        const initial = structuredClone(cloud!);
+
+        const peer = await context.newPage();
+        // Keep the peer mounted even after logout to test the durable guard
+        // independently of the timing of the UI's exit notifications.
+        await peer.addInitScript(() => {
+            Object.defineProperty(window, "BroadcastChannel", { value: undefined });
+            window.addEventListener(
+                "storage",
+                (event) => {
+                    if (event.key === "subtotal-exit") event.stopImmediatePropagation();
+                },
+                true,
+            );
+        });
+        await peer.goto("/app/settings");
+        const date = peer.getByLabel("Date format");
+        await expect(date).toHaveValue("iso");
+        await peer.evaluate(() => {
+            Object.defineProperty(navigator, "onLine", {
+                configurable: true,
+                value: false,
+            });
+            window.dispatchEvent(new Event("offline"));
+        });
+        await expect(peer.getByText(/Your drafts are kept/)).toBeVisible();
+
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await page.route("**/auth/session", async (route) => {
+            if (route.request().method() !== "POST") return route.continue();
+            await held;
+            if (succeeds) return route.continue();
+            await route.fulfill({ status: 503, json: { error: "retry" } });
+        });
+        try {
+            const logout = page.waitForRequest(
+                (request) =>
+                    request.url().endsWith("/auth/session") &&
+                    request.method() === "POST",
+            );
+            await page.getByRole("button", { name: "Sign out" }).click();
+            await logout;
+            await date.selectOption("day-first");
+            await expect
+                .poll(() =>
+                    peer.evaluate(
+                        async (owner) =>
+                            (await navigator.locks.query()).pending?.some(
+                                (lock) => lock.name === "subtotal-sync-" + owner,
+                            ),
+                        user.id,
+                    ),
+                )
+                .toBe(true);
+        } finally {
+            release();
+        }
+
+        if (succeeds) {
+            await expect(page).toHaveURL("http://127.0.0.1:3100/");
+            await expect(peer.getByText(/Could not save/)).toBeVisible();
+            await expect(date).toHaveValue("iso");
+        } else {
+            await expect(page.getByText(/Couldn’t sign out/)).toBeVisible();
+            await expect(peer.getByText(/1 pending change ·/)).toBeVisible();
+            await expect(date).toHaveValue("day-first");
+        }
+        const queued = await peer.evaluate(
+            (owner) =>
+                new Promise<number>((resolve, reject) => {
+                    const open = indexedDB.open("subtotal-member-outbox", 1);
+                    open.onerror = () => reject(open.error);
+                    open.onsuccess = () => {
+                        const db = open.result;
+                        const request = db
+                            .transaction("pending")
+                            .objectStore("pending")
+                            .get(owner);
+                        request.onerror = () => reject(request.error);
+                        request.onsuccess = () =>
+                            resolve(request.result?.items.length ?? 0);
+                        db.close();
+                    };
+                }),
+            user.id,
+        );
+        expect(queued).toBe(succeeds ? 0 : 1);
+        expect(cloud).toEqual(initial);
+        await peer.close();
+        if (succeeds) {
+            used = false;
+            await page.goto("/sign-in?next=/app/settings");
+            await page.getByText("Continue with Google").click();
+            await expect(page.getByLabel("Date format")).toHaveValue("iso");
+            await expect(page.getByText(/Signed in ·/)).toBeVisible();
+            expect(cloud).toEqual(initial);
+            // A fresh repository for the same owner can still save.
+            await page.getByLabel("Date format").selectOption("month-first");
+            await expect.poll(() => cloud?.preferences.dateFormat).toBe("month-first");
+        }
+    });
+}

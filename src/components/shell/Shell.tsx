@@ -1,4 +1,5 @@
 "use client";
+import { AccountLink, AccountNotice } from "../Account";
 import { AddDialog } from "../calendar/AddDialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -114,12 +115,11 @@ export function Shell({ children }: { children: ReactNode }) {
                                 </Dialog.Portal>
                             </AddDialog>
                             <ThemePicker />
-                            <Link className="shell-sign" href="/sign-in">
-                                Sign in
-                            </Link>
+                            <AccountLink className="shell-sign" />
                         </div>
                     </div>
                 </header>
+                <AccountNotice />
                 <main className="shell-width shell-main">{children}</main>
             </div>
         </PlanNotices>

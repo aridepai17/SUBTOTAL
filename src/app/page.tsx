@@ -1,3 +1,4 @@
+import { AccountLink } from "../components/Account";
 import Link from "next/link";
 import ReceiptMark from "../components/ReceiptMark";
 import ThemePicker from "../components/theme/ThemePicker";
@@ -32,7 +33,7 @@ export default function Home() {
                     <Jump id="privacy">Privacy</Jump>
                     <Jump id="faq">FAQ</Jump>
                 </nav>
-                <Link href="/sign-in">Sign in</Link>
+                <AccountLink />
                 <ThemePicker />
                 <Entry />
             </header>

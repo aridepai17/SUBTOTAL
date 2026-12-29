@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 19 verified on PostgreSQL 17.12 with simulated auth. Hosted verification pending. |
-| Start here | Read the first visit below, then begin [Phase 20](#phase-20). |
+| Build status | Phase 20 implemented. Local provider fixtures passed. Live email and Google checks pending. |
+| Start here | Follow the [Phase 20 setup guide](docs/phase-20-setup.md) before starting Phase 21. |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -425,7 +425,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 ### Accounts and analysis
 
 - [x] [19 · Database ownership](#phase-19) · `feature/database`
-- [ ] [20 · Real authentication](#phase-20) · `feature/auth`
+- [ ] [20 · Real authentication](#phase-20) · `feature/auth` · staging check pending
 - [ ] [21 · Migration and sync](#phase-21) · `feature/sync`
 - [ ] [22 · Offline and conflicts](#phase-22) · `feature/offline`
 - [ ] [23 · Insights and savings](#phase-23) · `feature/insights`
@@ -797,6 +797,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 29 Dec 2026 | Phase 17 added portable backups, preview, restore and clear with undo. | feature/backup | Phase 18, calendar files |
 | 29 Dec 2026 | Phase 18 added local calendar downloads, selection and reminder previews. | feature/ical | Phase 19, database ownership |
 | 29 Dec 2026 | Phase 19 added owner policies, account snapshots and atomic writes. | feature/database | Phase 20, real authentication |
+| 29 Dec 2026 | Phase 20 added Google and email sign-in with server verification. | feature/auth | Verify both providers on staging, then Phase 21 |
 
 ### Phase 4 handoff
 
@@ -935,3 +936,10 @@ local preferences and reminder lead.
 - Call `subtotal_open(p_currency, p_zone)` once a session is verified. Reopening returns the same workspace ID. `subtotal_snapshot()` returns null before initialization. Validate the response with the workspace schema and handle errors separately.
 - Pass a version 1 command to `subtotal_apply(cmd)` for putPlan, deletePlan, setPreferences or setCurrency. The result is the committed revision. Reuse the identical command for a retry. On a stale revision, refetch and reconcile before issuing a new operation. Recreate a deleted plan with a fresh ID.
 - Phase 20 supplies real authentication. Phase 21 connects account reads, sync and invalidation. Keep bulk changes and guest migration out of the single-plan API until their transaction boundaries are defined. Guest and demo storage remain local.
+
+### Phase 20 handoff
+
+- Follow [the setup guide](docs/phase-20-setup.md) for a fresh staging project, the existing migrations, Google consent settings, hosted email links and the preview deployment. Keep the Phase 20 checkbox open until the live provider checks pass.
+- The server exchanges a PKCE code, verifies the user, sets HTTP-only cookies and redirects to an allowed workspace path. Account status refreshes on app entry, tab visibility and history restoration. Starting another login in the same browser can replace the previous pending flow.
+- Signed-in users still edit the guest workspace. Account reads check a nullable owner-scoped snapshot and expose only status. Phase 21 must connect account storage, first-workspace creation, O7 review and sync. Never assume a successful login is a backup.
+- Playwright starts the app with loopback-only test settings. The provider fixture runs on port 3117 and requires no real Google or Supabase credentials. Use a separate browser profile for the live walkthrough.

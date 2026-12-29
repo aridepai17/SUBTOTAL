@@ -1,4 +1,5 @@
 "use client";
+import { AccountLink } from "../../../components/Account";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { CalendarExport } from "../../../components/calendar/CalendarExport";
 import { Screen } from "../../../components/shell/Shell";
@@ -80,7 +81,7 @@ export default function Settings() {
                         Your list is stored in this browser. Clearing site data removes
                         it.
                     </p>
-                    <TextLink href="/sign-in">Sign in</TextLink>
+                    <AccountLink className="font-bold underline" />
                 </section>
                 <section className="shell-panel">
                     <h2>Billing preferences</h2>

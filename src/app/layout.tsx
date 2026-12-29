@@ -1,3 +1,4 @@
+import { SessionProvider } from "../components/Account";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { beforePaint } from "../components/theme/preference";
@@ -15,7 +16,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <head>
                 <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
             </head>
-            <body>{children}</body>
+            <body>
+                <SessionProvider>{children}</SessionProvider>
+            </body>
         </html>
     );
 }

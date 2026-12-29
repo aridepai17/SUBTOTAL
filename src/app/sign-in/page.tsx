@@ -1,23 +1,50 @@
 import Link from "next/link";
 import ReceiptMark from "../../components/ReceiptMark";
-import { TextLink } from "../../components/ui/controls";
-export default function SignIn() {
+import ThemePicker from "../../components/theme/ThemePicker";
+import { destination } from "../../lib/supabase/paths";
+import { SignInForm } from "./SignInForm";
+import "./sign-in.css";
+
+export default async function SignIn({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+    const params = await searchParams;
     return (
-        <main className="grid min-h-dvh place-items-center bg-canvas p-4">
-            <section className="grid max-w-[380px] justify-items-start gap-5">
-                <Link
-                    href="/"
-                    className="flex items-center gap-2 text-2xl font-extrabold"
-                >
+        <main className="sign">
+            <header>
+                <Link href="/">
                     <ReceiptMark />
                     Subtotal
                 </Link>
-                <h1 className="text-4xl font-extrabold">Sign in</h1>
-                <p>
-                    Account sign-in isn’t available in this preview. Continue as a guest
-                    to use your subscription list in this browser.
-                </p>
-                <TextLink href="/app">Continue as guest</TextLink>
+                <ThemePicker />
+            </header>
+            <aside>
+                <div>
+                    <h2>
+                        Your calendar.
+                        <br />
+                        <span>Any device.</span>
+                    </h2>
+                    <p>
+                        Sign in to get ready for sync. Your list stays in this browser for
+                        now.
+                    </p>
+                    <div className="dates" aria-hidden="true">
+                        {["12", "16", "31"].map((day) => (
+                            <b key={day}>{day}</b>
+                        ))}
+                    </div>
+                </div>
+                <strong>Free to use, with or without an account.</strong>
+            </aside>
+            <section>
+                <SignInForm
+                    next={destination(params.next)}
+                    reason={typeof params.reason === "string" ? params.reason : ""}
+                    sample={params.sample === "1"}
+                />
             </section>
         </main>
     );

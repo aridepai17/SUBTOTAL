@@ -10,6 +10,11 @@ export default defineConfig({
         trace: "retain-on-failure",
     },
     webServer: {
+        env: {
+            SUBTOTAL_ORIGIN: baseURL,
+            SUPABASE_URL: "http://127.0.0.1:3117",
+            SUPABASE_PUBLISHABLE_KEY: "sb_publishable_local_fixture",
+        },
         command: "pnpm start --hostname 127.0.0.1 --port 3100",
         url: baseURL,
         reuseExistingServer: false,

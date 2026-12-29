@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { createDemo } from "../../data/demo";
@@ -21,6 +22,7 @@ export default function Sandbox() {
                 <div className="actions">
                     <h1>Subtotal demo</h1>
                     <ThemePicker />
+                    <Link href="/sign-in?sample=1">Sign in</Link>
                     <button
                         className="primary"
                         onClick={() => {

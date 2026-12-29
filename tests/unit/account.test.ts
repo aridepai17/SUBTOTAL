@@ -1,6 +1,6 @@
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import { single } from "../../src/fixtures/samples";
-import { expand } from "../../src/data/account";
+import { account, expand } from "../../src/data/account";
 import { reconcile, matches } from "../../src/data/merge";
 import { project, RevisionConflict } from "../../src/data/mutations";
 import type { Workspace, Command } from "../../src/domain/schema";
@@ -65,4 +65,55 @@ it("expands selected plans into consecutive operations and rejects stale selecti
     expect(ops.map((o) => o.expectedRevision)).toEqual([w.revision, w.revision + 1]);
     expect(ops.reduce(project, w).plans).toEqual([]);
     expect(() => expand({ ...w, revision: w.revision + 1 }, c)).toThrow(RevisionConflict);
+});
+
+it("replays the original expanded batch after both responses are lost and polling advances", async () => {
+    const w = reconcile(local, saved, { [source.id]: "both" }).reduce(project, saved);
+    const c: Command = {
+        schemaVersion: 1,
+        workspaceId: w.id,
+        operationId: uuid(),
+        expectedRevision: w.revision,
+        type: "managePlans",
+        action: "Delete",
+        date: single.today,
+        ids: w.plans.map((p) => p.id),
+    };
+    let remote = w;
+    const requests: string[] = [];
+    let verified = true;
+    const fetcher = vi.fn(async (_url: unknown, opts: RequestInit) => {
+        const body = String(opts.body);
+        const data = JSON.parse(body) as { commands?: Command[] };
+        if (data.commands) {
+            requests.push(body);
+            if (requests.length === 1) remote = data.commands.reduce(project, remote);
+            if (requests.length <= 2) throw Error("Lost response");
+        }
+        return new Response(JSON.stringify(remote));
+    });
+    vi.stubGlobal("fetch", fetcher);
+    try {
+        const repo = account(
+            w.context.kind === "account" ? w.context.ownerId : "",
+            () => {},
+            () => verified,
+        );
+        await repo.readSnapshot();
+        await expect(repo.applyCommand(c)).rejects.toThrow("Lost response");
+        await repo.readSnapshot();
+        verified = false;
+        await expect(repo.applyCommand(c)).rejects.toThrow(/Verify/);
+        expect(requests).toHaveLength(2);
+        verified = true;
+        await expect(repo.applyCommand(c)).resolves.toEqual(remote);
+        expect(requests).toHaveLength(3);
+        expect(new Set(requests).size).toBe(1);
+        expect(remote.plans).toEqual([]);
+        await expect(
+            repo.applyCommand({ ...c, operationId: uuid() }),
+        ).rejects.toBeInstanceOf(RevisionConflict);
+    } finally {
+        vi.unstubAllGlobals();
+    }
 });

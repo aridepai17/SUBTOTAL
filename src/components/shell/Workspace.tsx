@@ -99,7 +99,10 @@ export const useRepository = () => useContext(Repository);
 export function WorkspaceRoot({ children }: { children: ReactNode }) {
     const { state, owner, email } = useIdentity();
     if (state === "checking") return <Skeleton />;
-    if (state === "member" && owner)
+    if (
+        owner &&
+        (state === "member" || state === "unavailable" || state === "cloud-error")
+    )
         return (
             <Member key={owner} owner={owner} email={email || owner}>
                 {children}
@@ -124,7 +127,8 @@ function Member({
 }) {
     const [ready, loaded] = useState(false);
     const [workspace, publish] = useState<Workspace>();
-    const [repo] = useState(() => account(owner, publish));
+    const { canWrite } = useIdentity();
+    const [repo] = useState(() => account(owner, publish, () => canWrite(owner)));
     const [local, open] = useState<Workspace>();
     const [today, tick] = useState("");
     const [failed, fail] = useState(false);

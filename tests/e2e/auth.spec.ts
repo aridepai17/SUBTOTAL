@@ -376,3 +376,63 @@ test("defer and decline, import once after a lost response and sync another brow
         await other.close();
     }
 });
+
+test("temporary session failure keeps the open plan and gates writes until verified", async ({
+    page,
+}) => {
+    test.setTimeout(60000);
+    await page.goto("/sign-in?next=/app/subscriptions");
+    await page.getByText("Continue with Google").click();
+    await expect(page.getByText("No subscriptions yet")).toBeVisible();
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Service", { exact: true }).fill("Pending cloud");
+    await page.getByText("Continue with custom service").click();
+    const price = page.getByLabel(/Monthly price/);
+    await price.fill("8.99");
+    let unavailable = true;
+    await page.route("**/auth/session", (route) =>
+        unavailable
+            ? route.fulfill({ status: 503, json: { state: "unavailable" } })
+            : route.continue(),
+    );
+    let writes = 0;
+    const payloads: unknown[] = [];
+    await page.route("**/auth/workspace", async (route) => {
+        const commands = route.request().postDataJSON().commands;
+        if (!commands) return route.continue();
+        writes++;
+        payloads.push(commands);
+        const response = await route.fetch();
+        if (writes <= 2) return route.abort();
+        return route.fulfill({ response });
+    });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(page.getByText(/Your drafts are kept/)).toBeVisible();
+    await expect(price).toHaveValue("8.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByText(/Could not save/)).toBeVisible();
+    expect(writes).toBe(0);
+    unavailable = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByText(/Signed in ·/)).toBeVisible();
+    await expect(price).toHaveValue("8.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByText(/Could not save/)).toBeVisible();
+    expect(writes).toBe(2);
+    expect(cloud?.plans).toHaveLength(1);
+    // Let the repository see the committed revision before the explicit retry.
+    const refreshed = page.waitForResponse(
+        (response) =>
+            response.url().endsWith("/auth/workspace") &&
+            !response.request().postDataJSON().commands &&
+            response.ok(),
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await refreshed;
+    await expect(page.getByText(/Signed in ·/)).toBeVisible();
+    await page.getByText("Save subscription").click();
+    await expect(page.getByRole("link", { name: /Pending cloud/ })).toBeVisible();
+    expect(writes).toBe(3);
+    expect(payloads).toEqual([payloads[0], payloads[0], payloads[0]]);
+    expect(cloud?.plans).toHaveLength(1);
+});

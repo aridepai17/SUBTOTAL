@@ -1,5 +1,5 @@
 "use client";
-import { AccountLink, AccountNotice, useSessionState } from "../Account";
+import { AccountLink, AccountNotice, useIdentity } from "../Account";
 import { AddDialog } from "../calendar/AddDialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,7 +29,7 @@ const tabs = [
     ],
 ];
 export function Shell({ children }: { children: ReactNode }) {
-    const member = useSessionState() === "member";
+    const member = !!useIdentity().owner;
     const path = usePathname();
     const previous = useRef(path);
     useEffect(() => {

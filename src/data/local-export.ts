@@ -1,48 +1,6 @@
 import type { Workspace } from "../domain/schema";
-export function backup(w: Workspace, exportedAt: string) {
-    if (w.context.kind !== "guest")
-        throw Error("Only guest workspaces can be exported here.");
-    return {
-        schemaVersion: w.schemaVersion,
-        exportedAt,
-        currency: w.currency,
-        timeZone: w.timeZone,
-        trackingStart: w.trackingStart,
-        preferences: w.preferences,
-        plans: w.plans.map((p) => {
-            const {
-                id,
-                originId,
-                name,
-                category,
-                createdAt,
-                serviceKey,
-                tile,
-                paymentNickname,
-                website,
-                notes,
-                schedules,
-                prices,
-                lifecycle,
-            } = p;
-            return {
-                id,
-                originId,
-                name,
-                category,
-                createdAt,
-                serviceKey,
-                tile,
-                paymentNickname,
-                website,
-                notes,
-                schedules,
-                prices,
-                lifecycle,
-            };
-        }),
-    };
-}
+import { backup } from "../lib/backup";
+export { backup };
 export const exportKey = (id: string) => "subtotal.lastExport." + id;
 const change = "subtotal:backup";
 export function lastExport(id: string) {

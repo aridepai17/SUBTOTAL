@@ -107,9 +107,9 @@ export function AgendaSummary({
                 <h2>Your calendar is clear</h2>
                 <p>Choose a billing date or start tracking a plan today.</p>
                 <button onClick={add}>Add your first subscription →</button>
-                <p className="text-sm text-muted">
-                    Backup import isn’t available in this preview.
-                </p>
+                <Link className="underline" href="/app/settings#import">
+                    Import backup
+                </Link>
             </aside>
         );
     return (

@@ -74,3 +74,77 @@
 .settings [role="status"]:empty {
     display: none;
 }
+.settings .danger-zone {
+    border: 2px solid var(--danger);
+}
+.recovery summary,
+.backup-drop {
+    cursor: pointer;
+    min-height: 44px;
+    padding-block: 10px;
+    font-weight: 700;
+}
+.backup-drop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 18px;
+    border: 2px dashed var(--line);
+    border-radius: var(--radius-control);
+}
+.backup-drop input {
+    max-width: 100%;
+    font: inherit;
+}
+.backup-drop input::file-selector-button {
+    padding: 10px;
+    border: 2px solid var(--line);
+    background: var(--action);
+    color: var(--on-action);
+    margin-right: 10px;
+    cursor: pointer;
+}
+.versions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.versions > div,
+.recovery details > div {
+    border-top: 1px solid var(--line);
+    padding: 10px 0;
+}
+.versions label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+}
+.versions input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--action);
+}
+.recovery pre {
+    white-space: pre-wrap;
+    font-size: 13px;
+    max-height: 240px;
+    overflow: auto;
+}
+.backup-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.recovery [tabindex] {
+    scroll-margin: 110px;
+}
+@media (max-width: 520px) {
+    .versions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .backup-actions > * {
+        width: 100%;
+    }
+}

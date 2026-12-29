@@ -91,6 +91,15 @@ export function applyLocal(current: Workspace, input: Command): Workspace {
             });
             break;
         }
+        case "restoreGuest": {
+            if (current.context.kind !== "guest") throw Error("Guest workspace required");
+            next.currency = c.currency;
+            next.timeZone = c.timeZone;
+            next.preferences = c.preferences;
+            next.trackingStart = c.trackingStart;
+            next.plans = c.plans.map((p) => ({ ...p, revision: next.revision }));
+            break;
+        }
         case "deletePlan":
             next.plans = current.plans.filter((p) => p.id !== c.planId);
             break;

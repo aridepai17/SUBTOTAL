@@ -14,6 +14,7 @@ import {
 } from "../../../domain/schema";
 import { displayDate, leadText, reminderDate } from "../../../domain/preferences";
 import { nextCharge } from "../../../domain/agenda";
+import { Recovery } from "./Recovery";
 import "./settings.css";
 
 type Selection = Pick<Workspace, "currency" | "preferences">;
@@ -222,9 +223,14 @@ export default function Settings() {
                         Export JSON
                     </Button>
                     {download && <p role="status">{download}</p>}
-                    <p id="import">Backup import and list recovery are coming soon.</p>
                     <TextLink href="/demo">Explore sample data</TextLink>
                 </section>
+                <Recovery
+                    key={workspace.id}
+                    w={workspace}
+                    waiting={!!pending}
+                    commit={commit}
+                />
             </Screen>
         </div>
     );

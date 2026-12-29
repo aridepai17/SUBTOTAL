@@ -159,7 +159,7 @@ function List() {
                         <h2 className="text-xl font-bold">No subscriptions yet</h2>
                         <p>Use Add plan to track your first renewal.</p>
                         <Link href="/app/settings#import" className="underline">
-                            Import backup information
+                            Import backup
                         </Link>
                     </div>
                 ) : (

@@ -1,3 +1,6 @@
+import { checkedQueue, exclusive, outbox, type SyncStatus, type Queue } from "./outbox";
+import { StorageFailure } from "./guest";
+import { offlineEdit, replacement } from "./conflicts";
 import { workspace, type Command, type Workspace } from "../domain/schema";
 import { project, RevisionConflict } from "./mutations";
 
@@ -30,11 +33,13 @@ export function account(
     owner: string,
     publish: (w: Workspace) => void,
     canWrite: () => boolean,
+    status?: (state: SyncStatus) => void,
 ) {
     const pending = new Map<string, { fingerprint: string; commands: Command[] }>();
     function requireVerified() {
         if (!canWrite()) throw Error("Verify your account before saving.");
     }
+    let checkingSession = false;
     let current: Workspace | undefined;
     let channel: BroadcastChannel | undefined;
     async function request(commands?: Command[]) {
@@ -53,14 +58,20 @@ export function account(
                     signal: AbortSignal.timeout(30000),
                 });
                 if (response.status >= 500) throw Error("Account unavailable");
+                if (response.status === 401 && !checkingSession) {
+                    checkingSession = true;
+                    window.dispatchEvent(new Event("subtotal-session"));
+                }
+                if (response.status === 400) throw new RangeError("Invalid edit");
                 if (!response.ok && response.status !== 409)
                     throw new RangeError("Request rejected");
+                checkingSession = false;
                 const w = workspace.parse(await response.json());
                 if (w.context.kind !== "account" || w.context.ownerId !== owner)
                     throw new RangeError("Owner changed");
                 if (!current || current.id !== w.id || current.revision < w.revision) {
                     current = w;
-                    publish(w);
+                    if (!status) publish(w);
                 }
                 if (response.status === 409) throw new RevisionConflict(current);
                 return current;
@@ -80,31 +91,171 @@ export function account(
         channel?.postMessage(w.revision);
         return w;
     }
-    return {
-        batch,
-        readSnapshot: () => request(),
-        async applyCommand(c: Command) {
-            requireVerified();
-            if (!current) throw Error("Account unavailable");
-            const fingerprint = JSON.stringify(c);
-            let operation = pending.get(c.operationId);
-            if (operation && operation.fingerprint !== fingerprint)
-                throw Error("Operation ID already used for a different command.");
-            if (!operation) {
-                operation = {
-                    fingerprint,
-                    commands: structuredClone(expand(current, c)),
-                };
-                pending.set(c.operationId, operation);
+    function lock<T>(work: () => Promise<T>) {
+        return status ? exclusive(owner, work) : work();
+    }
+    async function load(w: Workspace) {
+        return status
+            ? checkedQueue(await outbox(owner), w, owner)
+            : { items: [], review: false };
+    }
+    function show(q: Queue, failed = false) {
+        status?.({
+            count: q.items.length,
+            conflict: q.review ? q.items[0] : undefined,
+            failed,
+        });
+    }
+    async function replay(q: Queue) {
+        while (q.items.length && !q.review) {
+            try {
+                await batch([q.items[0]]);
+            } catch (error) {
+                if (
+                    error instanceof RevisionConflict ||
+                    (error instanceof RangeError && error.message === "Invalid edit")
+                ) {
+                    q.review = true;
+                    await outbox(owner, q);
+                    break;
+                }
+                show(q, true);
+                throw error;
             }
-            const saved = await batch(operation.commands);
-            pending.delete(c.operationId);
-            return saved;
-        },
+            const rest: Queue = {
+                items: q.items.slice(1),
+                review: !!q.reviewTail && q.items.length > 1,
+            };
+            await outbox(owner, rest);
+            q = rest;
+        }
+        show(q);
+        return current!;
+    }
+    async function refreshAccount() {
+        const w = await request();
+        if (!status) return w;
+        const q = await load(w);
+        show(q);
+        if (!canWrite()) return w;
+        return replay(q);
+    }
+    function sync() {
+        return lock(async () => {
+            try {
+                return await refreshAccount();
+            } finally {
+                if (status && current && canWrite()) publish(current);
+            }
+        });
+    }
+    async function online(c: Command) {
+        requireVerified();
+        if (!current) throw Error("Account unavailable");
+        const fingerprint = JSON.stringify(c);
+        let operation = pending.get(c.operationId);
+        if (operation && operation.fingerprint !== fingerprint)
+            throw Error("Operation ID already used for a different command.");
+        if (!operation) {
+            operation = {
+                fingerprint,
+                commands: structuredClone(expand(current, c)),
+            };
+            pending.set(c.operationId, operation);
+        }
+        const saved = await batch(operation.commands);
+        pending.delete(c.operationId);
+        return saved;
+    }
+    return {
+        batch: (commands: Command[]) =>
+            lock(async () => {
+                if (!current || (await load(current)).items.length)
+                    throw Error("Sync pending edits first");
+                try {
+                    return await batch(commands);
+                } finally {
+                    if (status && current) publish(current);
+                }
+            }),
+        readSnapshot: sync,
+        resolve: (id: string, revision: number, useLocal: boolean) =>
+            lock(async () => {
+                requireVerified();
+                const w = await request();
+                publish(w);
+                const q = await load(w);
+                const head = q.items[0];
+                if (!q.review || head?.operationId !== id || revision !== w.revision) {
+                    show(q);
+                    throw new RevisionConflict(w);
+                }
+                requireVerified();
+                if (useLocal) {
+                    // Keep later drafts under review even if their numeric revisions happen to match.
+                    const chosen = replacement(w, head);
+                    q.items[0] = chosen;
+                    if (
+                        head.type === "putPlan" &&
+                        chosen.type === "putPlan" &&
+                        chosen.plan.id !== head.plan.id
+                    ) {
+                        for (const later of q.items.slice(1)) {
+                            if (
+                                later.type === "putPlan" &&
+                                later.plan.id === head.plan.id
+                            ) {
+                                later.plan.id = chosen.plan.id;
+                                later.plan.originId = chosen.plan.originId;
+                            }
+                        }
+                    }
+                    q.review = false;
+                    q.reviewTail = true;
+                } else {
+                    q.items.shift();
+                    q.review = !!q.items.length;
+                }
+                await outbox(owner, q);
+                try {
+                    await replay(q);
+                } finally {
+                    if (current) publish(current);
+                }
+            }),
+        applyCommand: (c: Command) =>
+            lock(async () => {
+                if (!current) throw Error("Account unavailable");
+                const q = await load(current).catch((error) => {
+                    throw new StorageFailure(error, c);
+                });
+                if (status && !navigator.onLine) {
+                    const edit = offlineEdit(c);
+                    if (q.review || pending.has(c.operationId))
+                        throw Error("Resolve pending changes first");
+                    const view = q.items.reduce(project, current);
+                    if (c.expectedRevision !== view.revision)
+                        throw new RevisionConflict(view);
+                    const next = project(view, edit);
+                    q.items.push(edit);
+                    await outbox(owner, q).catch((error) => {
+                        throw new StorageFailure(error, c);
+                    });
+                    show(q);
+                    publish(next);
+                    return next;
+                }
+                if (q.items.length) throw Error("Sync pending edits first");
+                try {
+                    return await online(c);
+                } finally {
+                    if (status && current) publish(current);
+                }
+            }),
         watch(report: (failed: boolean) => void) {
             const refresh = () => {
-                if (!document.hidden)
-                    void request().then(
+                if (!document.hidden && canWrite() && navigator.onLine)
+                    void sync().then(
                         () => report(false),
                         () => report(true),
                     );
@@ -116,14 +267,14 @@ export function account(
                 /* Polling also covers other devices. */
             }
             const timer = setInterval(refresh, 30000);
-            window.addEventListener("online", refresh);
+            window.addEventListener("subtotal-verified", refresh);
             window.addEventListener("pageshow", refresh);
             document.addEventListener("visibilitychange", refresh);
             return () => {
                 clearInterval(timer);
                 channel?.close();
                 channel = undefined;
-                window.removeEventListener("online", refresh);
+                window.removeEventListener("subtotal-verified", refresh);
                 window.removeEventListener("pageshow", refresh);
                 document.removeEventListener("visibilitychange", refresh);
             };

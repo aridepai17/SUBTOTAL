@@ -1,6 +1,6 @@
 # Subtotal · Phase 20 sign-in setup
 
-Start here after applying the patch to `feature/sync`. These steps use macOS, Node 24, pnpm and a fresh hosted Supabase staging project. You can complete local sign-in before creating any Vercel deployment. Keep your existing guest subscriptions in their original browser profile.
+Start here after applying the patch to `feature/release`. These steps use macOS, Node 24, pnpm and a fresh hosted Supabase staging project. You can complete local sign-in before creating any Vercel deployment. Keep your existing guest subscriptions in their original browser profile.
 
 ## 1. Create a staging project
 
@@ -8,7 +8,7 @@ Start here after applying the patch to `feature/sync`. These steps use macOS, No
 2. Select **New project**. Name it **subtotal-staging**. Generate a strong database password and store it in your password manager. Choose a nearby available region. Review the plan and cost before creating the project.
 3. Wait for the database to finish provisioning. Open **Connect**. Copy the project URL and the **publishable** key beginning with `sb_publishable_`. If necessary, open **Project Settings → API Keys** and create a publishable key.
 4. Your project reference is the part before `.supabase.co` in the standard project URL. For example, `https://abc123.supabase.co` has reference `abc123`. Use your actual values throughout.
-5. Keep the database password, secret keys, Google client secret, email links, session cookies and authorization codes private. No elevated key is needed by Subtotal. You do not need to send any credentials to ChatGPT.
+5. Keep the database password, secret keys, Google client secret, email links, session cookies and authorization codes private. Sign-in uses the publishable key. Account deletion requires the separate server-only key described in [Account exit](phase-24-account-exit.md). You do not need to send any credentials to ChatGPT.
 
 ## 2. Configure your Mac
 
@@ -22,7 +22,7 @@ cp -n .env.example .env.local
 open -e .env.local
 ```
 
-The branch should be `feature/sync`. The copy command preserves an existing file. If you already have local settings, edit just the three entries below. Use plain text. Replace both placeholders, remove any trailing slash and save.
+The branch should be `feature/release`. The copy command preserves an existing file. If you already have local settings, edit just the three entries below. Use plain text. Replace both placeholders, remove any trailing slash and save.
 
 ```dotenv
 SUBTOTAL_ORIGIN=http://localhost:3000
@@ -34,7 +34,7 @@ Run `git check-ignore .env.local`. It should print `.env.local`. Only the empty 
 
 ## 3. Apply the account migrations to the fresh staging database
 
-If this project already contains all three migrations, skip to step 4. If you previously pasted SQL into the dashboard, inspect the migration history before applying anything. Never reset a populated database for this setup.
+If this project already contains all five migrations, skip to step 4. If you previously pasted SQL into the dashboard, inspect the migration history before applying anything. Never reset a populated database for this setup.
 
 Install the CLI if it is missing, then authenticate.
 
@@ -63,8 +63,9 @@ If asked, enter the staging database password at the CLI prompt. Check the linke
 2. `20261229000200_account_api.sql`
 3. `20261229000300_website_addresses.sql`
 4. `20261229000400_account_batch.sql`
+5. `20261229000500_account_exit.sql`
 
-For a project already on Phase 20, expect only the fourth migration to be pending.
+Compare remote history against these versions. Apply only missing migrations in order.
 
 If the target is wrong, a migration is unexpected or history conflicts, stop before the push. Never run files from `tests/database` against Supabase.
 
@@ -74,7 +75,7 @@ supabase migration list
 cd ~/Projects/SUBTOTAL
 ```
 
-Confirm all four versions appear in remote history. In Table Editor, look for the six tables beginning with `subtotal_`. The app checks the signed-in user's snapshot. The first authenticated workspace read creates an empty list. Adding browser subscriptions requires a separate decision.
+Confirm all five versions appear in remote history. In Table Editor, look for the six tables beginning with `subtotal_`. The app checks the signed-in user's snapshot. The first authenticated workspace read creates an empty list. Adding browser subscriptions requires a separate decision.
 
 ## 4. Register the application callback
 
@@ -123,7 +124,7 @@ pnpm dev
 
 ## 7. Test a hosted preview
 
-1. After pushing the branch, open your existing Vercel project. Choose a stable Preview branch URL or staging domain for `feature/sync`. If you do not have a hosted deployment yet, local tests still work. Do not point a public production domain at the test database.
+1. After pushing the branch, open your existing Vercel project. Choose a stable Preview branch URL or staging domain for `feature/release`. If you do not have a hosted deployment yet, local tests still work. Do not point a public production domain at the test database.
 2. In **Settings → Environment Variables**, add the three variables from step 2 to **Preview**, scoped to the staging branch where possible. Change only `SUBTOTAL_ORIGIN` to the exact HTTPS preview origin with no trailing slash.
 3. In Supabase URL Configuration set Site URL to that staging origin, add the exact staging origin followed by `/auth/callback`, and keep the local return URL for development. Avoid broad wildcard rules.
 4. Add the staging HTTPS origin under the Google web client's JavaScript origins. Keep the Google redirect URI pointing to the same Supabase project. Save.

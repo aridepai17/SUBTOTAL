@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 14 verified in Linux Chromium. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 15](#phase-15). |
+| Build status | Phase 15 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 16](#phase-16). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -417,7 +417,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 
 - [x] [13 · List management](#phase-13) · `feature/subscriptions`
 - [x] [14 · Plan detail](#phase-14) · `feature/detail`
-- [ ] [15 · Lifecycle actions](#phase-15) · `feature/lifecycle`
+- [x] [15 · Lifecycle actions](#phase-15) · `feature/lifecycle`
 - [ ] [16 · Preferences](#phase-16) · `feature/settings`
 - [ ] [17 · Backup and recovery](#phase-17) · `feature/backup`
 - [ ] [18 · Calendar files](#phase-18) · `feature/ical`
@@ -792,6 +792,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 29 Dec 2026 | Phase 12 verified the public calendar, section navigation and isolated demo edits. | feature/landing | Phase 13, list management |
 | 29 Dec 2026 | Phase 13 verified visible-only selection, atomic actions and filter restoration. | feature/subscriptions | Phase 14, plan detail |
 | 29 Dec 2026 | Phase 14 added historical estimates, dated price review and origin-aware navigation. | feature/detail | Phase 15, lifecycle actions |
+| 29 Dec 2026 | Phase 15 added cancellation, restart and renewal previews. | feature/lifecycle | Phase 16, preferences |
 
 ### Phase 4 handoff
 
@@ -886,3 +887,15 @@ equivalent remains $143.88. Corrections stop at the next price step.
 Pause, resume and deletion use the existing guest commands. Phase 15
 adds dated cancellation, restart and event previews. Unsaved recovery
 text is available only until the user leaves the detail page.
+
+### Phase 15 handoff
+
+Use the first day without billing as the cancellation boundary. A trial
+cancelled on conversion day generates no conversion fee. A future
+cancellation can be undone. An effective cancellation requires a new
+start date and price to resume tracking. Restart inherits the cycle and
+replaces schedules and prices from the new date onward.
+
+The provider remains responsible for billing. Help points to account
+settings and the saved website when available. Phase 16 owns the
+local preferences and reminder lead.

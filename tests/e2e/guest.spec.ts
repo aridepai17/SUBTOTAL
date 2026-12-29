@@ -495,3 +495,99 @@ test("full editor retains a historical date when the amount returns to the lates
     await expect(page.locator(".plan-stats")).toContainText("$70.94");
     await expect(page.locator(".plan-prices")).toContainText("2026-10-01");
 });
+
+test("conversion-day cancellation survives help, reload and a later restart", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 750 });
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const trial = demo.workspace.plans.find((p) => p.name === "Duolingo Max")!;
+    await save(page, put(w, trial.name, { ...trial, workspaceId: w.id }));
+    await page.goto("/app/subscriptions/" + trial.id);
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Mark as cancelled").click();
+    const date = page.getByLabel("First day without billing");
+    await date.fill("2027-01-02");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("First excluded renewal · 2027-01-02");
+    await dialog.getByText("How to cancel").click();
+    await button("I’ve cancelled it").click();
+    await expect(date).toHaveValue("2027-01-02");
+    await button("Confirm cancellation").click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await expect(button("Undo cancellation")).toBeVisible();
+    await expect(page.locator(".plan-stats")).toContainText("None");
+    await expect(page.getByText(/First charge on/)).toHaveCount(0);
+    await page.clock.setFixedTime(new Date("2027-01-04T12:00:00Z"));
+    await page.reload();
+    await button("Restart").click();
+    await page.getByLabel("Restart date").fill("2027-02-01");
+    await page.getByLabel(/New price/).fill("20");
+    await expect(dialog).toContainText("First payment · 2027-02-01");
+    await button("Confirm restart").click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".plan-stats")).toContainText("$20.00");
+    await expect(page.locator(".plan-stats")).toContainText("2027-02-01");
+    await expect(page.locator(".plan-stats")).toContainText("$0.00");
+});
+
+test("list cancellation requires approval again after the cutoff changes", async ({
+    page,
+}) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const p = demo.workspace.plans.find((p) => p.name === "Spotify")!;
+    await save(page, put(w, p.name, { ...p, workspaceId: w.id }));
+    await page.goto("/app/subscriptions");
+    const actions = page.getByRole("button", { name: "Actions for Spotify" });
+    const open = async () => {
+        await actions.click();
+        await page.getByRole("menuitem", { name: "Mark as cancelled" }).click();
+    };
+    await open();
+    await page.getByText("Keep it").click();
+    await expect(actions).toBeFocused();
+    await open();
+    await page.keyboard.press("Escape");
+    await expect(actions).toBeFocused();
+    await open();
+    const date = page.getByLabel("First day without billing");
+    await date.fill("2026-11-16");
+    const confirm = page.getByText("Confirm cancellation");
+    await expect(confirm).toBeDisabled();
+    const check = page.getByLabel("Remove these past estimates");
+    await check.check();
+    await date.fill("2026-12-16");
+    await expect(confirm).toBeDisabled();
+    await check.check();
+    await confirm.click();
+    await expect(page.locator(".sub-grid .cancelled")).toHaveCount(1);
+    await expect(actions).toBeFocused();
+    await actions.click();
+    await page.getByRole("menuitem", { name: "Restart" }).click();
+    await page.getByRole("button", { name: "Go back", exact: true }).click();
+    await expect(actions).toBeFocused();
+    await page.goto("/app/subscriptions/" + p.id);
+    await expect(page.locator(".plan-stats")).toContainText("$56.95");
+});
+
+test("list cancellation focuses the heading when the active row leaves its filter", async ({
+    page,
+}) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const p = demo.workspace.plans.find((p) => p.name === "Spotify")!;
+    await save(page, put(w, p.name, { ...p, workspaceId: w.id }));
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "active 1", exact: true }).click();
+    const actions = page.getByRole("button", { name: "Actions for Spotify" });
+    await actions.focus();
+    await actions.press("Enter");
+    await page.getByRole("menuitem", { name: "Mark as cancelled" }).press("Enter");
+    await page.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
+    await expect(actions).toHaveCount(0);
+    await expect(page.locator("h1")).toBeFocused();
+});

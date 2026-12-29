@@ -9,15 +9,21 @@ export function Menu({
     label,
     items,
     compact = false,
+    triggerId,
 }: {
     label: string;
     compact?: boolean;
+    triggerId?: string;
     items: { label: string; action: () => void; disabled?: boolean }[];
 }) {
     return (
         <Dropdown.Root>
             <Dropdown.Trigger asChild>
-                <Button aria-label={compact ? label : undefined} variant="secondary">
+                <Button
+                    id={triggerId}
+                    aria-label={compact ? label : undefined}
+                    variant="secondary"
+                >
                     {compact ? "•••" : label + " ▾"}
                 </Button>
             </Dropdown.Trigger>

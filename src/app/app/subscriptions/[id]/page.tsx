@@ -10,7 +10,8 @@ import { money } from "../../../../components/shell/Views";
 import { useState, useRef, useMemo } from "react";
 import { planDetail } from "../../../../domain/detail";
 import { eligible, type Management } from "../../../../domain/manage";
-import { applyLocal } from "../../../../data/mutations";
+import { LifecycleActions } from "../../../../components/plans/Lifecycle";
+import { managementPreview } from "../../../../components/plans/managementPreview";
 import { applyCommand } from "../../../../data/guest";
 import { Confirm } from "../../../../components/ui/overlays";
 import { Button } from "../../../../components/ui/controls";
@@ -81,29 +82,11 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
             date: today,
             action,
         };
-        let message =
-            action === "Delete"
-                ? "Remove this subscription and its entire history from Subtotal. This does not cancel your service."
-                : "Stop tracking charges from " +
-                  today +
-                  ". Your provider may still charge you.";
-        if (action === "Resume") {
-            try {
-                const result = applyLocal(w, command);
-                const next = planDetail(
-                    result,
-                    result.plans.find((x) => x.id === plan.id)!,
-                    today,
-                );
-                message = next.date
-                    ? "Next scheduled charge on " + next.date + " · " + amount(next.next!)
-                    : "No upcoming charge is scheduled.";
-            } catch {
-                fail("Unable to preview this change. Refresh and try again.");
-                return;
-            }
+        try {
+            ask({ command, message: managementPreview(w, command) });
+        } catch {
+            fail("Unable to preview this change. Refresh and try again.");
         }
-        ask({ command, message });
     }
     async function commit() {
         if (!pending || busy.current) return;
@@ -159,6 +142,7 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                     ) : (
                         <>
                             <EditPlan plan={p} onDraft={retain} />
+                            <LifecycleActions plan={p} workspace={w} today={today} />
                             {eligible(p, action, today) && (
                                 <Button onClick={() => preview(p, action)}>
                                     {action}
@@ -168,7 +152,7 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                     )}
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {info.status === "trial" && (
+                {info.status === "trial" && info.date === info.segment.anchor && (
                     <p>
                         First charge on {info.segment.anchor} · {amount(info.rate)}{" "}
                         {info.segment.cycle}. Cancel with the service before this date to
@@ -258,12 +242,14 @@ function RecordView({ id, sample }: { id: string; sample: boolean }) {
                         </a>
                     )}
                     {p.notes && <p className="whitespace-pre-wrap">{p.notes}</p>}
-                    <details>
-                        <summary>How to cancel</summary>Open your provider’s billing
-                        settings or the app store where you subscribed. Cancel there and
-                        keep the confirmation. Deleting this record only removes it from
-                        Subtotal.
-                    </details>
+                    {sample && (
+                        <details>
+                            <summary>How to cancel</summary>Open your provider’s billing
+                            settings or the app store where you subscribed. Cancel there
+                            and keep the confirmation. Deleting this record only removes
+                            it from Subtotal.
+                        </details>
+                    )}
                 </section>
                 {!sample && (
                     <Button onClick={() => preview(p, "Delete")}>

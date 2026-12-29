@@ -129,3 +129,7 @@
         opacity: 0;
     }
 }
+.ui-confirm p {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}

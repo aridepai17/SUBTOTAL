@@ -40,6 +40,16 @@ export function SignInForm({
         const timer = setInterval(() => count((n) => Math.max(0, n - 1)), 1000);
         return () => clearInterval(timer);
     }, [waiting]);
+    useEffect(() => {
+        function restore(event: PageTransitionEvent) {
+            if (!event.persisted) return;
+            // A page restored from BFCache retains the pre-navigation form state.
+            busy.current = false;
+            set("");
+        }
+        window.addEventListener("pageshow", restore);
+        return () => window.removeEventListener("pageshow", restore);
+    }, []);
     async function start(provider: "google" | "email" | "logout") {
         if (busy.current || (provider === "email" && waiting)) return;
         const parsed = emailAddress.safeParse(email);

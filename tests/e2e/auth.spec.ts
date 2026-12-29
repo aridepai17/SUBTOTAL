@@ -190,3 +190,42 @@ test("a rejected exchange with a pending verifier never sets a session", async (
         state: "guest",
     });
 });
+
+test("restored sign-in releases the Google navigation lock", async ({ page }) => {
+    await page.goto("/sign-in?next=/app/insights");
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    const email = page.getByLabel("Email address");
+    const send = page.getByRole("button", { name: "Send sign-in link" });
+    await email.fill("person@example.org");
+
+    // A 204 leaves the existing document intact, including its pending React
+    // state. Deliver the same persisted pageshow event as a BFCache restoration
+    // without depending on the browser's cache eligibility or automation flags.
+    await page.route("http://127.0.0.1:3117/auth/v1/authorize?*", (route) =>
+        route.fulfill({ status: 204 }),
+    );
+    const outbound = page.waitForResponse((response) =>
+        response.url().startsWith("http://127.0.0.1:3117/auth/v1/authorize?"),
+    );
+    await google.click({ noWaitAfter: true });
+    await outbound;
+    await expect(page.getByRole("button", { name: "Connecting…" })).toBeDisabled();
+    await expect(send).toBeDisabled();
+
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false })),
+    );
+    await expect(send).toBeDisabled();
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+    );
+    await expect(google).toBeEnabled();
+    await expect(send).toBeEnabled();
+    await expect(email).toHaveValue("person@example.org");
+    await expect(email).toBeEditable();
+
+    // Merely resetting pending is insufficient: start() must also release busy.
+    await send.click();
+    await expect(page.getByText("Check your email")).toBeVisible();
+    expect(sent).toBe("person@example.org");
+});

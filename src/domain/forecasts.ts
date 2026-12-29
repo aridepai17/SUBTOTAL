@@ -49,8 +49,13 @@ export function forecastOn(input: Workspace, date: string) {
 }
 
 export function savings(w: Workspace, selected: readonly string[], clock?: Clock) {
+    return selectedSavings(forecast(w, clock), selected);
+}
+export function selectedSavings(
+    { currency, plans }: ReturnType<typeof forecastOn>,
+    selected: readonly string[],
+) {
     const ids = new Set(selected);
-    const { currency, plans } = forecast(w, clock);
     const annual = plans.reduce((sum, p) => (ids.has(p.id) ? sum + p.annual : sum), 0);
     return { currency, annual, monthly: Math.round(annual / 12) };
 }

@@ -50,7 +50,9 @@ export function landingSummary(w: Workspace, clock?: Clock) {
 
 // Unknown months must not dilute the mean. A partial first month counts once.
 export function rangeTotals(w: Workspace, length: 6 | 12, clock?: Clock) {
-    const today = todayIn(w.timeZone, clock);
+    return rangeTotalsOn(w, length, todayIn(w.timeZone, clock));
+}
+export function rangeTotalsOn(w: Workspace, length: 6 | 12, today: string) {
     const from = monthStart(today, 1 - length),
         until = monthStart(today, 1);
     const rows = occurrences(w, { from, until }).filter(

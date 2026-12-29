@@ -54,6 +54,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
                     typeof result.owner === "string"
                 ) {
                     verified.current = result.owner;
+                    window.dispatchEvent(new Event("subtotal-verified"));
                     set(result);
                 } else if (result.state === "guest" || result.state === "disabled") {
                     set(result);
@@ -70,12 +71,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             unavailable();
         }
         void refresh();
+        window.addEventListener("subtotal-session", refresh);
         window.addEventListener("pageshow", restore);
         document.addEventListener("visibilitychange", refresh);
         window.addEventListener("online", refresh);
         window.addEventListener("offline", disconnect);
         return () => {
             controller?.abort();
+            window.removeEventListener("subtotal-session", refresh);
             window.removeEventListener("pageshow", restore);
             document.removeEventListener("visibilitychange", refresh);
             window.removeEventListener("online", refresh);
@@ -118,7 +121,7 @@ export function AccountNotice() {
         return (
             <p className="shell-width pt-4 text-sm" role="alert">
                 {owner
-                    ? "Could not verify your session. Your drafts are kept. Saving is paused until verification succeeds."
+                    ? "Could not verify your session. Your drafts are kept. Cloud saves are paused. Offline subscription edits stay on this device until you verify the same account."
                     : "Couldn’t load your account. Your local list is separate."}{" "}
                 <button
                     className="cursor-pointer font-bold underline"

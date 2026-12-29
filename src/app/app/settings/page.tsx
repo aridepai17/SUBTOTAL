@@ -25,7 +25,9 @@ export default function Settings() {
     const { workspace: observed, today } = useWorkspace();
     const [saved, commit] = useState<Workspace>();
     const workspace =
-        saved?.id === observed.id && saved.revision > observed.revision
+        observed.context.kind === "guest" &&
+        saved?.id === observed.id &&
+        saved.revision > observed.revision
             ? saved
             : observed;
     const [pending, set] = useState<Selection>();
@@ -61,8 +63,14 @@ export default function Settings() {
                     ? { ...envelope, type: "setCurrency", ...change }
                     : { ...envelope, type: "setPreferences", ...change },
             );
-            commit(result);
-            say(review ? "Saved to your account." : "Saved in this browser.");
+            // Only the guest repository needs to bridge its asynchronous subscription.
+            // Member projections can move backwards when a pending edit is discarded.
+            if (result.context.kind === "guest") commit(result);
+            say(
+                result.context.kind === "account"
+                    ? "Settings updated."
+                    : "Saved in this browser.",
+            );
         } catch {
             say("Could not save. Review the current settings and try again.");
         } finally {

@@ -1,5 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { SyncStatus } from "../../data/outbox";
+import { SyncNotice } from "./SyncNotice";
 import { Shell } from "./Shell";
 import { useIdentity, AccountNotice } from "../Account";
 import { account } from "../../data/account";
@@ -128,7 +130,10 @@ function Member({
     const [ready, loaded] = useState(false);
     const [workspace, publish] = useState<Workspace>();
     const { canWrite } = useIdentity();
-    const [repo] = useState(() => account(owner, publish, () => canWrite(owner)));
+    const [sync, setSync] = useState<SyncStatus>({ count: 0 });
+    const [repo] = useState(() =>
+        account(owner, publish, () => canWrite(owner), setSync),
+    );
     const [local, open] = useState<Workspace>();
     const [today, tick] = useState("");
     const [failed, fail] = useState(false);
@@ -195,6 +200,11 @@ function Member({
         <Repository.Provider value={{ ...repo, review }}>
             <Context.Provider value={{ workspace, today }}>
                 <Shell>
+                    <SyncNotice
+                        sync={sync}
+                        workspace={workspace}
+                        resolve={repo.resolve}
+                    />
                     {offline && (
                         <p role="alert">
                             Could not refresh your account. Check your connection.

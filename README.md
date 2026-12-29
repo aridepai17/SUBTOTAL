@@ -43,8 +43,8 @@ Use a stable HTTPS staging domain and a separate production domain, each with it
 Replace all four example origins below. The command prints public settings only and makes no changes.
 
 ```sh
-node scripts/callbacks.mjs \\
-  https://stage.example.org https://stage-ref.supabase.co \\
+node scripts/callbacks.mjs \
+  https://stage.example.org https://stage-ref.supabase.co \
   https://app.example.org https://live-ref.supabase.co
 ```
 

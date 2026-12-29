@@ -328,7 +328,7 @@ function List() {
                                                     <span>{p.category}</span>
                                                     <span>{cycle}</span>
                                                     <span>
-                                                        {date ? showDate(date) : "—"}
+                                                        {date ? showDate(date) : "-"}
                                                     </span>
                                                     <strong
                                                         className={

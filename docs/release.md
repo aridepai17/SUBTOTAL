@@ -1,6 +1,6 @@
 # Phase 26 · Release verification
 
-**Decision on 30 December 2026 — Hold for staging.** No deployment authorized. Use this record alongside the [release procedure](../README.md#release-procedure) and [acceptance steps](../SUBTOTAL.md#acceptance). Record a new result on the PR for every candidate SHA.
+**Decision on 30 December 2026 - Hold for staging.** No deployment authorized. Use this record alongside the [release procedure](../README.md#release-procedure) and [acceptance steps](../SUBTOTAL.md#acceptance). Record a new result on the PR for every candidate SHA.
 
 ## Local evidence
 

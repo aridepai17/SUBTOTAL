@@ -39,7 +39,7 @@ function MonthlyBars({
         <>
             <div className="in-rail" ref={rail} role="group" aria-label="Select a month">
                 {months.map((m, i) => {
-                    const amount = m.total === null ? "—" : money(m.total, currency);
+                    const amount = m.total === null ? "-" : money(m.total, currency);
                     return (
                         <button
                             type="button"
@@ -149,7 +149,7 @@ export function InsightsPanel({
     const data = useMemo(() => insights(w, today, length), [w, today, length]);
     const { months, rates, knownMonths, history } = data;
     const picked = months.find((m) => m.month === choice) ?? months[months.length - 1];
-    const format = (n: number | null) => (n === null ? "—" : money(n, w.currency));
+    const format = (n: number | null) => (n === null ? "-" : money(n, w.currency));
     const date = (d: string) => displayDate(d, w.preferences.dateFormat);
     const preview = selectedSavings(rates, ids);
     const scheduled = months

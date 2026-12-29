@@ -104,7 +104,7 @@ export function MergeDialog({
                                         {match?.originId === plan.originId
                                             ? "Same origin"
                                             : candidates.length > 1
-                                              ? "Several similar subscriptions — keep both to import without replacing any"
+                                              ? "Several similar subscriptions - keep both to import without replacing any"
                                               : "Similar subscription"}
                                     </legend>
                                     {candidates.map((candidate) => (

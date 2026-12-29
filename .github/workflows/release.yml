@@ -39,6 +39,14 @@ jobs:
                       playwright-report/
                       test-results/**/*.png
                   retention-days: 7
+            - name: Build with a public example origin
+              run: pnpm build
+              env:
+                  SUBTOTAL_ORIGIN: https://subtotal.example
+            - name: Require configured public sharing URLs
+              run: pnpm exec playwright test tests/e2e/brand.spec.ts --workers=1 --forbid-only
+              env:
+                  SUBTOTAL_EXPECTED_ORIGIN: https://subtotal.example
     database:
         runs-on: ubuntu-24.04
         timeout-minutes: 10

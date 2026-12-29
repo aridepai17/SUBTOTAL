@@ -50,22 +50,26 @@ test("only public landing metadata advertises the social card", async ({ page })
         "content",
         "Subtotal",
     );
+    const site = process.env.SUBTOTAL_EXPECTED_ORIGIN;
     const canonical = page.locator('link[rel="canonical"]');
-    if (await canonical.count()) {
-        const site = await canonical.getAttribute("href");
-        expect(site).toMatch(/^https:\/\//);
-        for (const selector of [
-            'meta[property="og:image"]',
-            'meta[name="twitter:image"]',
-        ])
+    const ogUrl = page.locator('meta[property="og:url"]');
+    const images = ['meta[property="og:image"]', 'meta[name="twitter:image"]'];
+    const card = page.locator('meta[name="twitter:card"]');
+    if (site) {
+        await expect(canonical).toHaveAttribute("href", site);
+        await expect(ogUrl).toHaveAttribute("content", site);
+        for (const selector of images)
             await expect(page.locator(selector)).toHaveAttribute(
                 "content",
                 site + "/brand/share.png",
             );
+        await expect(card).toHaveAttribute("content", "summary_large_image");
     } else {
-        await expect(
-            page.locator('meta[property="og:image"], meta[name="twitter:image"]'),
-        ).toHaveCount(0);
+        await expect(canonical).toHaveCount(0);
+        await expect(ogUrl).toHaveCount(0);
+        for (const selector of images)
+            await expect(page.locator(selector)).toHaveCount(0);
+        await expect(card).toHaveAttribute("content", "summary");
     }
     for (const [route, title] of [
         ["/app/settings", "Workspace"],
@@ -77,7 +81,7 @@ test("only public landing metadata advertises the social card", async ({ page })
         await expect(page).toHaveTitle(title + " | Subtotal");
         await expect(
             page.locator(
-                'link[rel="canonical"], meta[property="og:image"], meta[name="twitter:image"]',
+                'link[rel="canonical"], meta[property="og:url"], meta[property="og:image"], meta[name="twitter:image"]',
             ),
         ).toHaveCount(0);
         if (route !== "/demo")

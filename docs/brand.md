@@ -30,10 +30,13 @@ For local checks, use a disposable build with a reserved example origin. Do not 
 
 ```sh
 SUBTOTAL_ORIGIN=https://subtotal.example pnpm build
-pnpm exec playwright test tests/e2e/brand.spec.ts --workers=1
+SUBTOTAL_EXPECTED_ORIGIN=https://subtotal.example pnpm exec playwright test tests/e2e/brand.spec.ts --workers=1
 pnpm build
+pnpm exec playwright test tests/e2e/brand.spec.ts --workers=1
 ```
 
-Inspect the deployed home page's canonical, og:image and twitter:image tags. Confirm both image links resolve to the same publicly accessible PNG on that deployment. A preview protected by login may block crawlers. Recheck cached cards after changing the domain or artwork.
+The test's independent `SUBTOTAL_EXPECTED_ORIGIN` must match the build origin. With it set, missing or incorrect canonical, Open Graph URL and sharing-image tags fail the test. Leave it unset for the local build, which must expose only text sharing metadata. Release verification runs both cases.
+
+Inspect the deployed home page's canonical, og:url, og:image and twitter:image tags. Confirm both image links resolve to the same publicly accessible PNG on that deployment. A preview protected by login may block crawlers. Recheck cached cards after changing the domain or artwork.
 
 The manifest launches `/app` and uses black as the startup color. It does not install an offline cache or register push notifications. Verify launcher crops on physical iOS and Android devices. The workspace, sign-in and component preview request no indexing. These directives do not control access.

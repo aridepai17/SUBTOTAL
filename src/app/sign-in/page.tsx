@@ -5,6 +5,8 @@ import { destination } from "../../lib/supabase/paths";
 import { SignInForm } from "./SignInForm";
 import "./sign-in.css";
 
+export const metadata = { title: "Sign in", robots: { index: false, follow: false } };
+
 export default async function SignIn({
     searchParams,
 }: {

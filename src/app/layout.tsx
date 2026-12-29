@@ -1,5 +1,6 @@
 import { VisualViewport } from "../components/ui/VisualViewport";
 import { SessionProvider } from "../components/Account";
+import { title, description } from "../lib/brand";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { beforePaint } from "../components/theme/preference";
@@ -7,8 +8,10 @@ import "@fontsource-variable/dm-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-    title: "Subtotal | Subscription tracker",
-    description: "See your subscription renewals on one calendar.",
+    title: { default: title, template: "%s | Subtotal" },
+    description,
+    applicationName: "Subtotal",
+    icons: { apple: { url: "/brand/180.png", sizes: "180x180", type: "image/png" } },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

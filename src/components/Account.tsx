@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { entry } from "../lib/supabase/paths";
 type State = "checking" | "disabled" | "member" | "guest" | "cloud-error" | "unavailable";
-const Session = createContext<State>("checking");
-export const useSessionState = () => useContext(Session);
+const Session = createContext<{ state: State; owner?: string; email?: string }>({
+    state: "checking",
+});
+export const useIdentity = () => useContext(Session);
+export const useSessionState = () => useIdentity().state;
 export function SessionProvider({ children }: { children: ReactNode }) {
-    const [state, set] = useState<State>("checking");
+    const [state, set] = useState<ReturnType<typeof useIdentity>>({ state: "checking" });
     const path = usePathname();
     const account = path.startsWith("/app");
     useEffect(() => {
@@ -17,14 +20,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             controller?.abort();
             const current = (controller = new AbortController());
             try {
-                const response = await fetch(
-                    "/auth/session" + (account ? "?account=1" : ""),
-                    { cache: "no-store", signal: current.signal },
-                );
+                const response = await fetch("/auth/session", {
+                    cache: "no-store",
+                    signal: current.signal,
+                });
                 const result = await response.json();
-                if (!current.signal.aborted) set(result.state ?? "unavailable");
+                if (!current.signal.aborted)
+                    set(result.state ? result : { state: "unavailable" });
             } catch {
-                if (!current.signal.aborted) set("unavailable");
+                if (!current.signal.aborted) set({ state: "unavailable" });
             }
         }
         function restore(e: PageTransitionEvent) {
@@ -67,7 +71,7 @@ export function AccountNotice() {
     if (state === "member")
         return (
             <p className="shell-width pt-4 text-sm" role="status">
-                Signed in · This list is still saved only in this browser.
+                Signed in · Account sync enabled.
             </p>
         );
     if (state === "cloud-error" || state === "unavailable")

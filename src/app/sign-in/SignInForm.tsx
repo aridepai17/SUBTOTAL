@@ -114,8 +114,8 @@ export function SignInForm({
             {signed ? (
                 <>
                     <p>
-                        Signed in on this device. Your guest list stays separate until
-                        sync is available.
+                        Signed in on this device. Review your browser list in Settings
+                        before adding it to your account.
                     </p>
                     <Link className="sign-action" href={next}>
                         Back to your list

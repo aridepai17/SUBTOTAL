@@ -130,7 +130,7 @@ export default function Home() {
                                 [
                                     "↻",
                                     "Your choice to sync",
-                                    "Account sync and account deletion are planned. Today you can use the guest workspace.",
+                                    "Sign in to sync across devices. Browser plans stay here until you choose to add them.",
                                 ],
                                 [
                                     "✎",

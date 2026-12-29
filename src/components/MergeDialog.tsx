@@ -1,0 +1,177 @@
+"use client";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useRef, useState } from "react";
+import type { Command, Workspace } from "../domain/schema";
+import { matches, reconcile, type Choices } from "../data/merge";
+import { readSnapshot } from "../data/guest";
+import { RevisionConflict } from "../data/mutations";
+import { money } from "./shell/Views";
+import { Button } from "./ui/controls";
+
+export function decisionKey(owner: string, w: Workspace) {
+    return ["subtotal-import", owner, w.id, w.revision].join(":");
+}
+export function MergeDialog({
+    local,
+    cloud,
+    email,
+    batch,
+    close,
+    review,
+}: {
+    local: Workspace;
+    cloud: Workspace;
+    email: string;
+    batch: (commands: Command[]) => Promise<Workspace>;
+    close: () => void;
+    review: () => void;
+}) {
+    const [original] = useState(cloud);
+    const [choices, set] = useState<Choices>({});
+    const [busy, wait] = useState(false);
+    const [error, say] = useState("");
+    const pending = useRef<Command[]>([]);
+    const [retry, retryOnly] = useState(false);
+    const [changed, stale] = useState(false);
+    function finish(action: string) {
+        if (original.context.kind !== "account") return;
+        try {
+            localStorage.setItem(decisionKey(original.context.ownerId, local), action);
+        } catch {
+            /* Ask again if browser storage is blocked. */
+        }
+        close();
+    }
+    async function save() {
+        if (busy) return;
+        wait(true);
+        say("");
+        try {
+            if (!pending.current.length) {
+                const latest = await readSnapshot();
+                if (latest.id !== local.id || latest.revision !== local.revision) {
+                    stale(true);
+                    return;
+                }
+                pending.current = reconcile(local, original, choices);
+            }
+            if (pending.current.length) await batch(pending.current);
+            finish("added");
+        } catch (e) {
+            if (e instanceof RevisionConflict) stale(true);
+            else if (pending.current.length) {
+                retryOnly(true);
+                say("Could not confirm the import. Retry to check the same request.");
+            } else say(e instanceof Error ? e.message : "Could not read browser data.");
+        } finally {
+            wait(false);
+        }
+    }
+    return (
+        <Dialog.Root
+            open
+            onOpenChange={(open) => {
+                if (!open && !busy) close();
+            }}
+        >
+            <Dialog.Portal>
+                <Dialog.Overlay className="ui-shade" />
+                <Dialog.Content
+                    className="ui-modal ui-editor p-5 grid gap-4 overflow-auto break-words"
+                    style={{ maxHeight: "90dvh" }}
+                >
+                    <Dialog.Title>Review browser subscriptions</Dialog.Title>
+                    <Dialog.Description>
+                        {local.plans.length} in this browser · {original.plans.length} in{" "}
+                        {email}. The browser copy stays on this device. Other people using
+                        this browser can still see it.
+                    </Dialog.Description>
+                    {!original.plans.length && local.currency !== original.currency && (
+                        <p>
+                            Adding these plans sets your empty account to {local.currency}
+                            .
+                        </p>
+                    )}
+                    {matches(local, original).map(({ plan, match }) => (
+                        <div key={plan.id}>
+                            <strong>{plan.name}</strong> ·{" "}
+                            {money(plan.prices.at(-1)!.amountMinor, local.currency)} ·{" "}
+                            {plan.schedules.at(-1)?.cycle} ·{" "}
+                            {plan.schedules.at(-1)?.anchor}
+                            {match && (
+                                <fieldset disabled={busy || retry}>
+                                    <legend>
+                                        {match.originId === plan.originId
+                                            ? "Same origin"
+                                            : "Similar subscription"}{" "}
+                                        · {match.name} in your account ·{" "}
+                                        {money(
+                                            match.prices.at(-1)!.amountMinor,
+                                            original.currency,
+                                        )}{" "}
+                                        · {match.schedules.at(-1)?.cycle} ·{" "}
+                                        {match.schedules.at(-1)?.anchor}
+                                    </legend>
+                                    {(["local", "account", "both"] as const).map(
+                                        (value, i) => (
+                                            <label
+                                                className="flex min-h-11 items-center gap-2"
+                                                key={value}
+                                            >
+                                                <input
+                                                    type="radio"
+                                                    name={plan.id}
+                                                    checked={choices[plan.id] === value}
+                                                    onChange={() =>
+                                                        set({
+                                                            ...choices,
+                                                            [plan.id]: value,
+                                                        })
+                                                    }
+                                                />
+                                                {
+                                                    [
+                                                        "Use browser version",
+                                                        "Use account version",
+                                                        "Keep both",
+                                                    ][i]
+                                                }
+                                            </label>
+                                        ),
+                                    )}
+                                </fieldset>
+                            )}
+                        </div>
+                    ))}
+                    {error && <p role="alert">{error}</p>}
+                    {changed ? (
+                        <>
+                            <p role="alert">A list changed. Review both lists again.</p>
+                            <Button onClick={review}>Review again</Button>
+                        </>
+                    ) : (
+                        <Button disabled={busy} onClick={save}>
+                            {busy
+                                ? "Saving…"
+                                : retry
+                                  ? "Retry import"
+                                  : "Add them to my account"}
+                        </Button>
+                    )}
+                    {!retry && (
+                        <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => finish("kept")}
+                        >
+                            Keep my account list only
+                        </Button>
+                    )}
+                    <Dialog.Close disabled={busy} className="min-h-11 underline">
+                        Decide later
+                    </Dialog.Close>
+                </Dialog.Content>
+            </Dialog.Portal>
+        </Dialog.Root>
+    );
+}

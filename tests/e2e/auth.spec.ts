@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
+import type { Workspace, Command } from "../../src/domain/schema";
+import { project } from "../../src/data/mutations";
+let cloud: Workspace | null = null;
+const receipts = new Map<string, string>();
 const user = {
+    email: "person@example.org",
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     aud: "authenticated",
     role: "authenticated",
@@ -77,7 +82,32 @@ const server = createServer(async (req, res) => {
         }
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (url.pathname === "/rest/v1/rpc/subtotal_snapshot")
-            return cloudError ? reply({ message: "offline" }, 400) : reply(null);
+            return cloudError ? reply({ message: "offline" }, 400) : reply(cloud);
+        if (url.pathname === "/rest/v1/rpc/subtotal_open") {
+            cloud ??= {
+                schemaVersion: 1,
+                context: { kind: "account", ownerId: user.id },
+                id: crypto.randomUUID(),
+                revision: 0,
+                currency: "USD",
+                timeZone: data.p_zone,
+                trackingStart: "2026-12-29",
+                preferences: { weekStartsOn: "sunday", dateFormat: "iso", alertDays: 3 },
+                plans: [],
+            };
+            return reply(cloud.id);
+        }
+        if (url.pathname === "/rest/v1/rpc/subtotal_batch" && cloud) {
+            for (const c of data.commands as Command[]) {
+                const prior = receipts.get(c.operationId);
+                if (prior === JSON.stringify(c)) continue;
+                if (prior || c.expectedRevision !== cloud.revision)
+                    return reply({ code: "P0001" }, 400);
+                cloud = project(cloud, c);
+                receipts.set(c.operationId, JSON.stringify(c));
+            }
+            return reply(cloud.revision);
+        }
     }
     reply({ message: "expired" }, 400);
 });
@@ -92,6 +122,8 @@ test.afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 test.beforeEach(() => {
+    cloud = null;
+    receipts.clear();
     sent = challenge = "";
     deny = used = cloudError = false;
     verification = "valid";
@@ -287,3 +319,60 @@ for (const failure of ["error", "different"] as const) {
         });
     });
 }
+
+test("defer and decline, import once after a lost response and sync another browser", async ({
+    page,
+    context,
+    browser,
+}) => {
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Service", { exact: true }).fill("Cloud");
+    await page.getByText("Continue with custom service").click();
+    await page.getByLabel(/Monthly price/).fill("2.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByRole("link", { name: /Cloud/ })).toBeVisible();
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("person@example.org");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await page.getByText("Keep my account list only").click();
+    await page.reload();
+    await expect(page.getByText("Review browser list")).toBeVisible();
+    await expect(dialog).toBeHidden();
+    expect(cloud?.plans).toEqual([]);
+    const other = await browser.newContext({
+        storageState: { cookies: await context.cookies(), origins: [] },
+    });
+    try {
+        const second = await other.newPage();
+        await second.goto("http://127.0.0.1:3100/app/subscriptions");
+        await expect(second.getByText("No subscriptions yet")).toBeVisible();
+        await page.getByText("Review browser list").click();
+        let writes = 0;
+        await page.route("**/auth/workspace", async (route) => {
+            if (!route.request().postDataJSON().commands) return route.continue();
+            const response = await route.fetch();
+            if (++writes === 1) return route.abort();
+            return route.fulfill({ response });
+        });
+        await page.getByText("Add them to my account").click();
+        await expect(dialog).toBeHidden();
+        expect(writes).toBe(2);
+        expect(receipts.size).toBe(1);
+        expect(cloud?.plans).toHaveLength(1);
+        await second.evaluate(() => window.dispatchEvent(new Event("online")));
+        await expect(second.getByRole("link", { name: /Cloud/ })).toBeVisible();
+        await page.getByText("Review browser list").click();
+        await expect(dialog).toContainText("Same origin");
+        await page.getByText("Use account version").click();
+        await page.getByText("Add them to my account").click();
+        await expect(dialog).toBeHidden();
+        expect(writes).toBe(2);
+    } finally {
+        await other.close();
+    }
+});

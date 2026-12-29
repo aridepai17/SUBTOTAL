@@ -11,7 +11,7 @@ import {
     renewal,
 } from "../../domain/lifecycle";
 import type { Plan, Workspace } from "../../domain/schema";
-import { applyCommand } from "../../data/guest";
+import { useRepository } from "../../components/shell/Workspace";
 import { money } from "../shell/Views";
 import { Button } from "../ui/controls";
 
@@ -92,6 +92,7 @@ export function LifecycleActions(props: Props) {
 export function LifecycleDialog(
     props: Props & { help?: boolean; close: (saved?: Workspace) => void },
 ) {
+    const { applyCommand } = useRepository();
     const [{ plan: p, workspace: w, today }] = useState(props);
     const action = lifecycleAction(p, today);
     const restart = action === "Restart";

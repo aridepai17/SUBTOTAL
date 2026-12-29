@@ -16,7 +16,8 @@ import {
     startDraft,
     type Draft,
 } from "../../domain/plan-editor";
-import { applyCommand, exportDraft, StorageFailure } from "../../data/guest";
+import { useRepository } from "../../components/shell/Workspace";
+import { exportDraft, StorageFailure } from "../../data/guest";
 import { RevisionConflict, DuplicatePlan } from "../../data/mutations";
 import { useAddGuard } from "../calendar/AddDialog";
 import { Button } from "../ui/controls";
@@ -49,6 +50,7 @@ type Props = {
     saveDemo?: (command: Command) => Workspace;
 };
 export function PlanForm(props: Props) {
+    const { applyCommand } = useRepository();
     const [{ workspace: w, today, date, old }] = useState(props);
     const showDate = (value: string) => displayDate(value, w.preferences.dateFormat);
     const [d, set] = useState(() => startDraft(w, date, today, old));

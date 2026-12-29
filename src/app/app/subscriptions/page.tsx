@@ -1,4 +1,6 @@
 "use client";
+import { displayDate } from "../../../domain/preferences";
+
 import { Suspense, useEffect, useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -44,6 +46,7 @@ function List() {
         [w, today, filters],
     );
     const summary = useMemo(() => forecastOn(w, today), [w, today]);
+    const showDate = (d: string) => displayDate(d, w.preferences.dateFormat);
     const visible = rows.map((r) => r.plan.id);
     const chosen = visible.filter((id) => ids.includes(id));
     const all = chosen.length > 0 && chosen.length === visible.length;
@@ -312,9 +315,13 @@ function List() {
                                                         status,
                                                         p.category,
                                                         cycle,
-                                                        date ?? "No next charge",
+                                                        date
+                                                            ? showDate(date)
+                                                            : "No next charge",
                                                         amount(price),
-                                                        end ? "Ends " + end : "",
+                                                        end
+                                                            ? "Ends " + showDate(end)
+                                                            : "",
                                                     ].join(" ")}
                                                 >
                                                     <strong>
@@ -327,7 +334,9 @@ function List() {
                                                     </strong>
                                                     <span>{p.category}</span>
                                                     <span>{cycle}</span>
-                                                    <span>{date ?? "—"}</span>
+                                                    <span>
+                                                        {date ? showDate(date) : "—"}
+                                                    </span>
                                                     <strong
                                                         className={
                                                             status === "cancelled"
@@ -341,7 +350,11 @@ function List() {
                                                         <em className={status}>
                                                             {status}
                                                         </em>
-                                                        {end && <small>Ends {end}</small>}
+                                                        {end && (
+                                                            <small>
+                                                                Ends {showDate(end)}
+                                                            </small>
+                                                        )}
                                                     </span>
                                                 </Link>
                                                 <Menu

@@ -12,6 +12,7 @@ import { demo } from "../../fixtures/samples";
 import { addDays } from "../../domain/recurrence";
 import { calendarMonth, validMonth } from "./month";
 import { PlanForm } from "../plans/PlanForm";
+import { displayDate } from "../../domain/preferences";
 import "./calendar.css";
 
 const full = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
@@ -111,7 +112,7 @@ export default function Calendar() {
                     {view.sample ? "Return to my calendar" : "Load sample data"}
                 </button>
             </div>
-            <TrialBanner trials={rolling.trials} today={today} sample={view.sample} />
+            <TrialBanner trials={rolling.trials} today={today} workspace={workspace} />
             <div className="cal-layout">
                 <AgendaSummary
                     workspace={workspace}
@@ -176,7 +177,12 @@ export default function Calendar() {
                                     <Dialog.Title>
                                         {adding
                                             ? "Add subscription"
-                                            : full.format(new Date(day.date))}
+                                            : view.sample
+                                              ? full.format(new Date(day.date))
+                                              : displayDate(
+                                                    day.date,
+                                                    workspace.preferences.dateFormat,
+                                                )}
                                     </Dialog.Title>
                                     <Dialog.Close asChild>
                                         <IconButton label="Close">×</IconButton>

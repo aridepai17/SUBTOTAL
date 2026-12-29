@@ -152,11 +152,11 @@ export default function Home() {
                         <div className="backup">
                             <p>
                                 <strong>Keep your list safe.</strong> Clearing site data
-                                erases guest plans. Backup tools are planned for your
+                                erases guest plans. Download a JSON copy from your
                                 personal workspace.
                             </p>
                             <Link prefetch={false} href="/app/settings#export">
-                                Export info
+                                Export JSON
                             </Link>
                             <Link prefetch={false} href="/app/settings#import">
                                 Import info

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { buildSync } from "esbuild";
 import { test, expect, type Page } from "@playwright/test";
 import type * as Guest from "../../src/data/guest";
@@ -441,9 +442,9 @@ test("detail previews resume and exits to the list after deletion", async ({ pag
     await button("Confirm pause").click();
     await expect(page.locator(".plan-stats")).toContainText("None");
     await button("Resume").click();
-    await expect(page.getByRole("alertdialog")).toContainText("2027-01-16");
+    await expect(page.getByRole("alertdialog")).toContainText("16/01/2027");
     await button("Confirm resume").click();
-    await expect(page.locator(".plan-stats")).toContainText("2027-01-16");
+    await expect(page.locator(".plan-stats")).toContainText("16/01/2027");
     await button("Delete from Subtotal").click();
     await button("Confirm delete").click();
     await expect(page).toHaveURL(/\/app\/subscriptions$/);
@@ -486,14 +487,14 @@ test("full editor retains a historical date when the amount returns to the lates
     await expect(confirm).toBeFocused();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Review 2 earlier charges");
-    await expect(dialog).toContainText("2026-08-16 · $10.99 → $11.99");
-    await expect(dialog).toContainText("2026-09-16 · $10.99 → $11.99");
+    await expect(dialog).toContainText("16/08/2026 · $10.99 → $11.99");
+    await expect(dialog).toContainText("16/09/2026 · $10.99 → $11.99");
     await confirm.check();
     await page.getByText("Save changes").click();
     await expect(dialog).toHaveCount(0);
     await page.reload();
     await expect(page.locator(".plan-stats")).toContainText("$70.94");
-    await expect(page.locator(".plan-prices")).toContainText("2026-10-01");
+    await expect(page.locator(".plan-prices")).toContainText("01/10/2026");
 });
 
 test("conversion-day cancellation survives help, reload and a later restart", async ({
@@ -510,7 +511,7 @@ test("conversion-day cancellation survives help, reload and a later restart", as
     const date = page.getByLabel("First day without billing");
     await date.fill("2027-01-02");
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("First excluded renewal · 2027-01-02");
+    await expect(dialog).toContainText("First excluded renewal · 02/01/2027");
     await dialog.getByText("How to cancel").click();
     await button("I’ve cancelled it").click();
     await expect(date).toHaveValue("2027-01-02");
@@ -525,12 +526,12 @@ test("conversion-day cancellation survives help, reload and a later restart", as
     await button("Restart").click();
     await page.getByLabel("Restart date").fill("2027-02-01");
     await page.getByLabel(/New price/).fill("20");
-    await expect(dialog).toContainText("First payment · 2027-02-01");
+    await expect(dialog).toContainText("First payment · 01/02/2027");
     await button("Confirm restart").click();
     await expect(dialog).toHaveCount(0);
     await page.reload();
     await expect(page.locator(".plan-stats")).toContainText("$20.00");
-    await expect(page.locator(".plan-stats")).toContainText("2027-02-01");
+    await expect(page.locator(".plan-stats")).toContainText("01/02/2027");
     await expect(page.locator(".plan-stats")).toContainText("$0.00");
 });
 
@@ -590,4 +591,55 @@ test("list cancellation focuses the heading when the active row leaves its filte
     await page.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
     await expect(actions).toHaveCount(0);
     await expect(page.locator("h1")).toBeFocused();
+});
+test("Settings counts and exports paused plans and locks currency", async ({ page }) => {
+    const w = await openGuest(page);
+    const { plan } = put(w, "Music") as Extract<Command, { type: "putPlan" }>;
+    await save(
+        page,
+        put(w, "Music", {
+            ...plan,
+            lifecycle: [{ kind: "paused", startsOn: w.trackingStart }],
+        }),
+    );
+    await page.goto("/app/settings");
+    await expect(page.getByLabel("Currency")).toBeDisabled();
+    await expect(page.getByText("1 subscription", { exact: true })).toBeVisible();
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export JSON" }).click();
+    const file = JSON.parse(await readFile(await (await pending).path(), "utf8"));
+    expect(file.plans).toHaveLength(1);
+    expect(file.plans[0].lifecycle[0].kind).toBe("paused");
+    await page.reload();
+    await expect(page.locator("#export time")).toHaveAttribute(
+        "datetime",
+        file.exportedAt,
+    );
+});
+
+test("calendar dates follow all saved guest formats", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const trial = demo.workspace.plans.find((p) => p.name === "Duolingo Max")!;
+    await save(page, put(w, trial.name, { ...trial, workspaceId: w.id }));
+    for (const [format, date, compact] of [
+        ["iso", "2027-01-02", "01-02"],
+        ["day-first", "02/01/2027", "02/01"],
+        ["month-first", "01/02/2027", "01/02"],
+    ]) {
+        await page.goto("/app/settings");
+        await page.getByLabel("Date format").selectOption(format);
+        await expect(page.getByText("Saved in this browser.")).toBeVisible();
+        await page.goto("/app?month=2027-01");
+        await expect(page.locator(".trial-banner")).toContainText("from " + date);
+        const row = page.locator(".agenda-date").first();
+        await expect(row).toHaveText(compact);
+        await expect(row).toHaveAccessibleName("Show Duolingo Max on " + date);
+        const cell = page.locator("#date-2027-01-02");
+        await expect(cell).toHaveAccessibleName(new RegExp("^" + date + ","));
+        await cell.click();
+        await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(date);
+        await page.keyboard.press("Escape");
+        await expect(cell).toBeFocused();
+    }
 });

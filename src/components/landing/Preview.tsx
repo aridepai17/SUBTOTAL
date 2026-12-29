@@ -7,9 +7,22 @@ import { upcomingAgenda } from "../../domain/agenda";
 import { addDays } from "../../domain/recurrence";
 import { money } from "../shell/Views";
 import type { Workspace } from "../../domain/schema";
+import { observePreferences } from "../../data/guest";
+import {
+    leadText,
+    reminderDate,
+    displayDate,
+    compactDate,
+    type Preferences,
+} from "../../domain/preferences";
 import "./landing.css";
 const { today } = demo;
-export function Preview({ workspace = demo.workspace }: { workspace?: Workspace }) {
+export function Preview({ workspace: custom }: { workspace?: Workspace }) {
+    const [prefs, setPrefs] = useState<Preferences>(demo.workspace.preferences);
+    useEffect(() => {
+        if (!custom) return observePreferences(setPrefs);
+    }, [custom]);
+    const workspace = custom ?? { ...demo.workspace, preferences: prefs };
     const [month, setMonth] = useState(today.slice(0, 7));
     const [cursor, setCursor] = useState(today);
     const [selected, select] = useState<string | null>(null);
@@ -19,6 +32,8 @@ export function Preview({ workspace = demo.workspace }: { workspace?: Workspace 
     const grid = calendarMonth(workspace, month, today);
     const rolling = upcomingAgenda(workspace, today);
     const { rows, total } = upcoming ? rolling : grid;
+    const due = rolling.rows[0]?.date;
+    const reminder = due && reminderDate(due, workspace.preferences.alertDays);
     const format = (n: number) => money(n, workspace.currency);
     function move(next: string, date = "") {
         if (!validMonth(next)) return;
@@ -128,7 +143,7 @@ export function Preview({ workspace = demo.workspace }: { workspace?: Workspace 
                             onClick={() => choose(r.date)}
                         >
                             <time dateTime={r.date}>
-                                {r.date.slice(5).replace("-", "/")}
+                                {compactDate(r.date, workspace.preferences.dateFormat)}
                             </time>
                             <b
                                 style={{
@@ -147,6 +162,13 @@ export function Preview({ workspace = demo.workspace }: { workspace?: Workspace 
                         </button>
                     ))}
                     {!rows.length && <p>No charges this month.</p>}
+                    {!custom && reminder && (
+                        <p className="p-4 text-sm" data-reminder="">
+                            Sample reminder · {leadText(prefs.alertDays)}.{" "}
+                            {displayDate(reminder, prefs.dateFormat)} for the{" "}
+                            {displayDate(due, prefs.dateFormat)} renewal.
+                        </p>
+                    )}
                     {selected && !rows.some((r) => r.date === selected) && (
                         <p role="status">No charges on {selected}.</p>
                     )}

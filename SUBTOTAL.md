@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 15 verified in Linux Chromium. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 16](#phase-16). |
+| Build status | Phase 16 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 17](#phase-17). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -418,7 +418,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [13 · List management](#phase-13) · `feature/subscriptions`
 - [x] [14 · Plan detail](#phase-14) · `feature/detail`
 - [x] [15 · Lifecycle actions](#phase-15) · `feature/lifecycle`
-- [ ] [16 · Preferences](#phase-16) · `feature/settings`
+- [x] [16 · Preferences](#phase-16) · `feature/settings`
 - [ ] [17 · Backup and recovery](#phase-17) · `feature/backup`
 - [ ] [18 · Calendar files](#phase-18) · `feature/ical`
 
@@ -793,6 +793,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 29 Dec 2026 | Phase 13 verified visible-only selection, atomic actions and filter restoration. | feature/subscriptions | Phase 14, plan detail |
 | 29 Dec 2026 | Phase 14 added historical estimates, dated price review and origin-aware navigation. | feature/detail | Phase 15, lifecycle actions |
 | 29 Dec 2026 | Phase 15 added cancellation, restart and renewal previews. | feature/lifecycle | Phase 16, preferences |
+| 29 Dec 2026 | Phase 16 added guest preferences, reminder previews and local JSON downloads. | feature/settings | Phase 17, backup and recovery |
 
 ### Phase 4 handoff
 
@@ -899,3 +900,10 @@ replaces schedules and prices from the new date onward.
 The provider remains responsible for billing. Help points to account
 settings and the saved website when available. Phase 16 owns the
 local preferences and reminder lead.
+
+### Phase 16 handoff
+
+- Settings uses the guest command revision for currency and preferences. Any saved subscription locks currency, including paused and cancelled plans. Appearance uses the existing device toggle.
+- Open the landing page first, then select Monday and a three-day lead in another tab. December 1 should occupy the second column. The December 31 sample renewal should show a December 28 reminder. Only display preferences flow into the sample.
+- JSON export starts in Settings. The device timestamp records initiation only. Phase 17 should reuse the versioned guest export in `src/data/local-export.ts` for migration, import and recovery. Preserve origin IDs and assign destination ownership during import.
+- Calendar files remain in Phase 18. No email or push notifications are scheduled.

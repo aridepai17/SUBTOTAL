@@ -166,3 +166,17 @@ export function subscribe(
 ) {
     return observe(readSnapshot, receive, failed);
 }
+
+// A public preview must never initialize a guest database on a first visit.
+export function observePreferences(receive: (value: Workspace["preferences"]) => void) {
+    return observe(
+        async () => {
+            const databases = await indexedDB.databases();
+            if (!databases.some((db) => db.name === database))
+                throw Error("No guest workspace");
+            return readSnapshot();
+        },
+        (w) => receive(w.preferences),
+        () => {},
+    );
+}

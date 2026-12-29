@@ -1,4 +1,6 @@
 "use client";
+import { displayDate } from "../../domain/preferences";
+
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState, useRef } from "react";
 import {
@@ -28,15 +30,27 @@ export function LifecycleActions(props: Props) {
     const action = lifecycleAction(p, today);
     const [mode, set] = useState<"help" | "edit">();
     const trigger = useRef<HTMLButtonElement | null>(null);
+    const stop = cancellation(p);
     const restart = p.lifecycle.find(
         (b) => b.kind === "cancelled" && b.endsBefore && b.endsBefore > today,
     );
     return (
         <>
-            {cancellation(p) && (
-                <span>Tracking stops on {cancellation(p)?.startsOn}</span>
+            {stop && (
+                <span>
+                    Tracking stops on{" "}
+                    {displayDate(stop.startsOn, props.workspace.preferences.dateFormat)}
+                </span>
             )}
-            {restart && <span>Restarts {restart.endsBefore}</span>}
+            {restart && (
+                <span>
+                    Restarts{" "}
+                    {displayDate(
+                        restart.endsBefore!,
+                        props.workspace.preferences.dateFormat,
+                    )}
+                </span>
+            )}
             {action && (
                 <Button
                     variant="secondary"
@@ -95,7 +109,11 @@ export function LifecycleDialog(
         props.today !== today ||
         props.workspace.id !== w.id;
     function display(r?: { date: string; amountMinor: number }) {
-        return r ? r.date + " · " + money(r.amountMinor, w.currency) : "None";
+        return r
+            ? displayDate(r.date, w.preferences.dateFormat) +
+                  " · " +
+                  money(r.amountMinor, w.currency)
+            : "None";
     }
     function preview() {
         if (undo) {

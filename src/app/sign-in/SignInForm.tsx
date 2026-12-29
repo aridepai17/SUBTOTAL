@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { emailAddress } from "../../lib/supabase/paths";
-import { hasPending } from "../../data/outbox";
+import { leave } from "../../data/exit";
 import { useIdentity } from "../../components/Account";
 
 function message(reason: string) {
@@ -65,22 +65,26 @@ export function SignInForm({
         flag(false);
         let leaving = false;
         try {
-            if (provider === "logout" && owner && (await hasPending(owner))) {
-                say("Sync or resolve your pending edits in the app before signing out.");
+            if (provider === "logout") {
+                const result = owner && (await leave(owner));
+                leaving = result === "done";
+                if (!leaving)
+                    say(
+                        result === "pending-edits"
+                            ? "Sync or resolve your pending edits in the app before signing out."
+                            : "Couldn’t sign out. Please retry.",
+                    );
                 return;
             }
-            const response = await fetch(
-                provider === "logout" ? "/auth/session" : "/auth/start",
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        provider,
-                        next,
-                        email: provider === "email" ? parsed.data : undefined,
-                    }),
-                },
-            );
+            const response = await fetch("/auth/start", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    provider,
+                    next,
+                    email: provider === "email" ? parsed.data : undefined,
+                }),
+            });
             const data = await response.json();
             if (response.status === 429) {
                 count(data.seconds);
@@ -93,7 +97,7 @@ export function SignInForm({
                 show(true);
                 count(data.seconds);
             } else {
-                location.assign(provider === "logout" ? "/" : data.url);
+                location.assign(data.url);
                 leaving = true;
             }
         } catch {

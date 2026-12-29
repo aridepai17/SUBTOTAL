@@ -158,35 +158,12 @@ export function ResponsiveDialog({
 }: Props) {
     const [asking, setAsking] = useState(false);
     const start = useRef<number | null>(null);
-    const panel = useRef<HTMLDivElement>(null);
     function dismiss() {
         if (pending) return;
         if (asking) setAsking(false);
         else if (dirty) setAsking(true);
         else onClose();
     }
-    useEffect(() => {
-        if (!open) return;
-        const viewport = window.visualViewport;
-        function resize() {
-            const el = panel.current;
-            if (!el || !viewport) return;
-            el.style.setProperty("--visible-height", viewport.height + "px");
-            el.style.setProperty(
-                "--keyboard",
-                Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) +
-                    "px",
-            );
-        }
-        resize();
-        viewport?.addEventListener("resize", resize);
-        viewport?.addEventListener("scroll", resize);
-        return () => {
-            viewport?.removeEventListener("resize", resize);
-            viewport?.removeEventListener("scroll", resize);
-        };
-    }, [open]);
-
     // Keep a same-URL entry while the editor is open so Back can ask first.
     const latest = useRef(dismiss);
     useEffect(() => {
@@ -229,7 +206,6 @@ export function ResponsiveDialog({
             <Dialog.Portal>
                 <Dialog.Overlay className="ui-shade" />
                 <Dialog.Content
-                    ref={panel}
                     className="ui-modal ui-editor"
                     onCloseAutoFocus={(e) => e.preventDefault()}
                 >

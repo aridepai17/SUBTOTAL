@@ -133,3 +133,31 @@
     white-space: pre-line;
     overflow-wrap: anywhere;
 }
+
+.ui-editor:has(.plan-actions) {
+    scroll-padding-block: 12px 88px;
+}
+.ui-editor .plan-form {
+    flex: none;
+    min-width: 0;
+}
+.ui-modal-head,
+.ui-actions {
+    flex-shrink: 0;
+}
+@media (max-width: 767px) {
+    .ui-editor:has(.plan-actions) {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .ui-editor .plan-actions {
+        z-index: 1;
+        gap: 8px;
+    }
+    .ui-editor .plan-actions button {
+        padding-inline: 8px;
+    }
+    .ui-confirm {
+        bottom: var(--keyboard, 0px);
+        max-height: min(90dvh, var(--visible-height, 90dvh));
+    }
+}

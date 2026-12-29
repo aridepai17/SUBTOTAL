@@ -189,3 +189,21 @@
         scroll-margin-bottom: calc(var(--bar) + 92px);
     }
 }
+
+@media (max-width: 1023px) {
+    .shell-main :is(a, button, input, select, textarea, summary) {
+        scroll-margin-bottom: calc(var(--bar) + 14px);
+    }
+}
+@media (max-width: 767px) {
+    .workspace:not(:has(.cal-board))
+        .shell-main
+        :is(a, button, input, select, textarea, summary) {
+        scroll-margin-bottom: calc(var(--bar) + 86px);
+    }
+    .workspace:has(.cal-board)
+        .shell-main
+        :is(a, button, input, select, textarea, summary) {
+        scroll-margin-bottom: 10px;
+    }
+}

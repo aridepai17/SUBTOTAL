@@ -1,3 +1,4 @@
+import { VisualViewport } from "../components/ui/VisualViewport";
 import { SessionProvider } from "../components/Account";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <script dangerouslySetInnerHTML={{ __html: beforePaint }} />
             </head>
             <body>
+                <VisualViewport />
                 <SessionProvider>{children}</SessionProvider>
             </body>
         </html>

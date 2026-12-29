@@ -43,9 +43,13 @@ export async function POST(req: NextRequest) {
             read = await client.rpc("subtotal_snapshot");
         }
         if (read.error) throw read.error;
-        const w = workspace.parse(read.data);
+        const { deletionPending, ...snapshot } = read.data;
+        const w = workspace.parse(snapshot);
         if (w.context.kind !== "account" || w.context.ownerId !== owner) throw Error();
-        return commit(json(w, status));
+        const response = json(w, status);
+        if (deletionPending === true)
+            response.headers.set("Subtotal-Deletion", "pending");
+        return commit(response);
     } catch {
         return commit(json({ error: "unavailable" }, 503));
     }

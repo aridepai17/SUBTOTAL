@@ -1,3 +1,4 @@
+import { proof } from "../../../lib/supabase/recent";
 import { NextRequest, NextResponse } from "next/server";
 import { configuration, connect, privateHeaders } from "../../../lib/supabase/server";
 import { destination, entry } from "../../../lib/supabase/paths";
@@ -36,6 +37,15 @@ export async function GET(req: NextRequest) {
         )
             return fail("expired");
         const response = commit(redirect(next));
+        const key = process.env.SUPABASE_SECRET_KEY;
+        if (key) {
+            const until = Date.now() + 600000;
+            response.cookies.set(
+                "subtotal-recent",
+                until + "." + proof(data.session.access_token, until, key),
+                { ...options, maxAge: 600 },
+            );
+        }
         response.cookies.set("subtotal-return", "", { ...options, maxAge: 0 });
         return response;
     } catch {

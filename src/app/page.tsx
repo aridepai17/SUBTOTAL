@@ -1,3 +1,4 @@
+import { landingMetadata } from "../lib/brand";
 import { AccountLink } from "../components/Account";
 import Link from "next/link";
 import ReceiptMark from "../components/ReceiptMark";
@@ -9,6 +10,8 @@ import { demo } from "../fixtures/samples";
 import { forecast } from "../domain/forecasts";
 import { upcomingAgenda } from "../domain/agenda";
 import "../components/landing/landing.css";
+export const metadata = landingMetadata(process.env.SUBTOTAL_ORIGIN);
+
 const { workspace: w, today } = demo;
 const rates = forecast(w, () => new Date(today + "T12:00:00Z"));
 const rolling = upcomingAgenda(w, today);

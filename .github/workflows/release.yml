@@ -1,0 +1,53 @@
+name: Release verification
+on:
+    pull_request:
+        branches: [master]
+    push:
+        branches: [master]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    application:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        env:
+            NEXT_TELEMETRY_DISABLED: "1"
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+            - run: npm install --global pnpm@11.25.0
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm check
+            - run: pnpm build
+            - run: pnpm exec playwright install --with-deps chromium
+            - run: pnpm exec playwright test --workers=1 --forbid-only --reporter=list,html
+              env:
+                  SUBTOTAL_CAPTURE: "1"
+                  PLAYWRIGHT_HTML_OPEN: never
+            - uses: actions/upload-artifact@v4
+              if: always()
+              with:
+                  name: release-browser-evidence
+                  path: |
+                      playwright-report/
+                      test-results/**/*.png
+                  retention-days: 7
+    database:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - name: Exercise migrations in a disposable PostgreSQL 17 cluster
+              run: |
+                  docker run --rm --network none --user postgres \
+                    -v "$PWD:/workspace:ro" -w /workspace \
+                    postgres:17-bookworm bash tests/database/run.sh

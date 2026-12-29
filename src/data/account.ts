@@ -106,6 +106,42 @@ export function account(
             failed,
         });
     }
+    async function persist(q: Queue) {
+        await outbox(owner, q);
+        // The message is only an invalidation. Receivers read their own owner-scoped
+        // queue under the same lock, without receiving any subscription data.
+        try {
+            channel?.postMessage("queue");
+        } catch {
+            // Foreground refresh and polling cover unavailable messaging.
+        }
+    }
+    function queuedView(w: Workspace, q: Queue) {
+        if (q.review) return w;
+        return q.items.reduce((view, edit) => {
+            if (edit.expectedRevision !== view.revision) throw new RevisionConflict(view);
+            return project(view, edit);
+        }, w);
+    }
+    function publishQueued(w: Workspace, q: Queue) {
+        show(q);
+        try {
+            const view = queuedView(w, q);
+            publish(view);
+            return view;
+        } catch (error) {
+            // A different tab may have a newer confirmed snapshot. Keep the
+            // confirmed view until the server determines whether replay is safe.
+            publish(w);
+            throw error;
+        }
+    }
+    function refreshQueued() {
+        return lock(async () => {
+            if (!current || navigator.onLine) return;
+            publishQueued(current, await load(current));
+        });
+    }
     async function replay(q: Queue) {
         while (q.items.length && !q.review) {
             try {
@@ -116,7 +152,7 @@ export function account(
                     (error instanceof RangeError && error.message === "Invalid edit")
                 ) {
                     q.review = true;
-                    await outbox(owner, q);
+                    await persist(q);
                     break;
                 }
                 show(q, true);
@@ -126,7 +162,7 @@ export function account(
                 items: q.items.slice(1),
                 review: !!q.reviewTail && q.items.length > 1,
             };
-            await outbox(owner, rest);
+            await persist(rest);
             q = rest;
         }
         show(q);
@@ -216,7 +252,7 @@ export function account(
                     q.items.shift();
                     q.review = !!q.items.length;
                 }
-                await outbox(owner, q);
+                await persist(q);
                 try {
                     await replay(q);
                 } finally {
@@ -231,14 +267,14 @@ export function account(
                 });
                 if (status && !navigator.onLine) {
                     const edit = offlineEdit(c);
+                    const view = publishQueued(current, q);
                     if (q.review || pending.has(c.operationId))
                         throw Error("Resolve pending changes first");
-                    const view = q.items.reduce(project, current);
                     if (c.expectedRevision !== view.revision)
                         throw new RevisionConflict(view);
                     const next = project(view, edit);
                     q.items.push(edit);
-                    await outbox(owner, q).catch((error) => {
+                    await persist(q).catch((error) => {
                         throw new StorageFailure(error, c);
                     });
                     show(q);
@@ -253,12 +289,16 @@ export function account(
                 }
             }),
         watch(report: (failed: boolean) => void) {
-            const refresh = () => {
-                if (!document.hidden && canWrite() && navigator.onLine)
+            const refresh = (message?: MessageEvent | Event) => {
+                if (!navigator.onLine) {
+                    if (status && (message?.type === "message" || !document.hidden))
+                        void refreshQueued().catch(() => report(true));
+                } else if (!document.hidden && canWrite()) {
                     void sync().then(
                         () => report(false),
                         () => report(true),
                     );
+                }
             };
             try {
                 channel = new BroadcastChannel("subtotal-account-" + owner);
@@ -269,6 +309,7 @@ export function account(
             const timer = setInterval(refresh, 30000);
             window.addEventListener("subtotal-verified", refresh);
             window.addEventListener("pageshow", refresh);
+            window.addEventListener("offline", refresh);
             document.addEventListener("visibilitychange", refresh);
             return () => {
                 clearInterval(timer);
@@ -276,6 +317,7 @@ export function account(
                 channel = undefined;
                 window.removeEventListener("subtotal-verified", refresh);
                 window.removeEventListener("pageshow", refresh);
+                window.removeEventListener("offline", refresh);
                 document.removeEventListener("visibilitychange", refresh);
             };
         },

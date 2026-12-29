@@ -687,3 +687,43 @@ for (const scenario of ["deleted", "changed", "expired", "lost", "recreated"] as
         expect(cloud!.plans[0].id === plan.id).toBe(scenario === "changed");
     });
 }
+
+test("discarded offline preferences restore the account revision in Settings", async ({
+    page,
+    context,
+}) => {
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const date = page.getByLabel("Date format");
+    const lead = page.getByLabel("Reminder lead");
+    await expect(date).toHaveValue("iso");
+    await context.setOffline(true);
+    await expect(page.getByText(/Your drafts are kept/)).toBeVisible();
+    await date.selectOption("day-first");
+    await expect(page.getByText(/1 pending change ·/)).toBeVisible();
+    await lead.selectOption("7");
+    await expect(page.getByText(/2 pending changes/)).toBeVisible();
+
+    const remote: Workspace = {
+        ...cloud!,
+        revision: cloud!.revision + 1,
+        preferences: { ...cloud!.preferences, dateFormat: "month-first", alertDays: 3 },
+    };
+    cloud = remote;
+    await context.setOffline(false);
+    await expect(page.getByText("Review changes before syncing")).toBeVisible();
+    await expect(date).toHaveValue("month-first");
+    await expect(lead).toHaveValue("3");
+    await page.getByRole("button", { name: "Discard this edit" }).click();
+    await expect(page.getByText(/1 pending change ·/)).toBeVisible();
+    await page.getByRole("button", { name: "Discard this edit" }).click();
+    await expect(page.getByRole("region", { name: "Pending changes" })).toHaveCount(0);
+    await expect(date).toHaveValue("month-first");
+    await expect(lead).toHaveValue("3");
+    expect(cloud).toEqual(remote);
+
+    await lead.selectOption("5");
+    await expect.poll(() => cloud?.preferences.alertDays).toBe(5);
+    expect(cloud!.revision).toBe(remote.revision + 1);
+    await expect(lead).toHaveValue("5");
+});

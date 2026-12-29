@@ -8,8 +8,8 @@ A person should be able to open Subtotal, see the next renewal, find out how muc
 |---|---|
 | Target | Responsive subscription tracker, free to use, manual entry, optional sync |
 | References reviewed | 11 supplied SVGs, shared design review and linked inner-page brief |
-| Build status | Phase 16 verified in Linux Chromium. macOS verification pending. |
-| Start here | Read the first visit below, then begin [Phase 17](#phase-17). |
+| Build status | Phase 17 verified in Linux Chromium. macOS verification pending. |
+| Start here | Read the first visit below, then begin [Phase 18](#phase-18). |
 | Development | macOS, zsh, fnm, Node 24, pnpm, TypeScript, Git and small PRs |
 
 [Journey](#journey) · [Evidence](#evidence) · [Routes](#routes) · [Design](#design) · [Movement](#movement) · [Screens](#screens) · [Overlays](#overlays) · [Billing](#billing) · [Fixtures](#fixtures) · [Engineering](#engineering) · [Tracker](#tracker) · [Phase briefs](#phase-briefs) · [Acceptance](#acceptance) · [Handoff](#handoff)
@@ -419,7 +419,7 @@ Check a phase only after its exit test passes. Branch names are suggestions. Kee
 - [x] [14 · Plan detail](#phase-14) · `feature/detail`
 - [x] [15 · Lifecycle actions](#phase-15) · `feature/lifecycle`
 - [x] [16 · Preferences](#phase-16) · `feature/settings`
-- [ ] [17 · Backup and recovery](#phase-17) · `feature/backup`
+- [x] [17 · Backup and recovery](#phase-17) · `feature/backup`
 - [ ] [18 · Calendar files](#phase-18) · `feature/ical`
 
 ### Accounts and analysis
@@ -794,6 +794,7 @@ Do not mark visual verification complete based on a successful build. Before a r
 | 29 Dec 2026 | Phase 14 added historical estimates, dated price review and origin-aware navigation. | feature/detail | Phase 15, lifecycle actions |
 | 29 Dec 2026 | Phase 15 added cancellation, restart and renewal previews. | feature/lifecycle | Phase 16, preferences |
 | 29 Dec 2026 | Phase 16 added guest preferences, reminder previews and local JSON downloads. | feature/settings | Phase 17, backup and recovery |
+| 29 Dec 2026 | Phase 17 added portable backups, preview, restore and clear with undo. | feature/backup | Phase 18, calendar files |
 
 ### Phase 4 handoff
 
@@ -907,3 +908,12 @@ local preferences and reminder lead.
 - Open the landing page first, then select Monday and a three-day lead in another tab. December 1 should occupy the second column. The December 31 sample renewal should show a December 28 reminder. Only display preferences flow into the sample.
 - JSON export starts in Settings. The device timestamp records initiation only. Phase 17 should reuse the versioned guest export in `src/data/local-export.ts` for migration, import and recovery. Preserve origin IDs and assign destination ownership during import.
 - Calendar files remain in Phase 18. No email or push notifications are scheduled.
+
+### Phase 17 handoff
+
+- Import a JSON backup from Settings, the landing page, or either empty guest list entry. Choose a file or drop it onto the picker. The destination is the current browser’s guest workspace.
+- Backup version 2 keeps origin IDs and omits device-local plan IDs. The reader validates version 1 IDs before migration. Both formats retain schedules, price history, lifecycle, notes and billing preferences. The stored workspace remains at schema version 1.
+- Merge matches origins in the same currency, skips identical records and requires a choice for every conflicting record. Replacement requires confirmation and adopts the file’s settings. Export the current list first to keep a permanent recovery copy.
+- A newer workspace revision invalidates approval. Restore, clear and undo use the existing IndexedDB snapshot and operation receipt transaction. An invalid file or failed transaction must leave both stores unchanged.
+- Clear keeps currency, time zone and preferences. Undo is held in memory while Settings remains open at the cleared revision. After leaving or changing the workspace, recovery requires a saved backup. Provider billing is unaffected.
+- Phase 18 adds calendar file generation. Keep calendar event fields separate from private JSON history.

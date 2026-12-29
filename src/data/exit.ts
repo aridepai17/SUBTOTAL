@@ -1,4 +1,4 @@
-import { exclusive, hasPending } from "./outbox";
+import { exclusive, exitGeneration, hasPending } from "./outbox";
 import { exportKey } from "./local-export";
 
 export const exitKey = "subtotal-exit";
@@ -9,6 +9,10 @@ export async function leave(
 ) {
     return exclusive(owner, async () => {
         if (await hasPending(owner)) return "pending-edits";
+        // Persist the fence before the network call while no other repository can
+        // hold the owner lock. A lost response must not authorize stale writes.
+        const previous = await exitGeneration(owner);
+        await exitGeneration(owner, crypto.randomUUID());
         const res = await fetch(deletion ? "/api/account" : "/auth/session", {
             method: deletion ? "DELETE" : "POST",
             headers: { "Content-Type": "application/json" },
@@ -16,8 +20,11 @@ export async function leave(
             signal: AbortSignal.timeout(30000),
         });
         const data = await res.json();
-        if (!res.ok || data.state !== (deletion ? "deleted" : "guest"))
+        if (!res.ok || data.state !== (deletion ? "deleted" : "guest")) {
+            // An explicit rejection keeps the mounted repository usable.
+            await exitGeneration(owner, previous);
             return String(data.error || "retry");
+        }
         // The lock has already established that this owner has no queued data.
         try {
             const workspace = localStorage.getItem(memberKey(owner));

@@ -968,3 +968,118 @@ test("account exit protects edits queued after discard confirmation opens", asyn
     await expect(date).toHaveValue("iso");
     await expect(page.getByText(/2 pending changes/)).toHaveCount(0);
 });
+
+for (const succeeds of [true, false]) {
+    test(`account exit ${succeeds ? "rejects" : "retains"} an offline edit waiting on the sign-out lock`, async ({
+        page,
+        context,
+    }) => {
+        test.setTimeout(60000);
+        await page.goto("/sign-in?next=/app/settings");
+        await page.getByText("Continue with Google").click();
+        await expect(page.getByLabel("Date format")).toHaveValue("iso");
+        const initial = structuredClone(cloud!);
+
+        const peer = await context.newPage();
+        // Keep the peer mounted even after logout to test the durable guard
+        // independently of the timing of the UI's exit notifications.
+        await peer.addInitScript(() => {
+            Object.defineProperty(window, "BroadcastChannel", { value: undefined });
+            window.addEventListener(
+                "storage",
+                (event) => {
+                    if (event.key === "subtotal-exit") event.stopImmediatePropagation();
+                },
+                true,
+            );
+        });
+        await peer.goto("/app/settings");
+        const date = peer.getByLabel("Date format");
+        await expect(date).toHaveValue("iso");
+        await peer.evaluate(() => {
+            Object.defineProperty(navigator, "onLine", {
+                configurable: true,
+                value: false,
+            });
+            window.dispatchEvent(new Event("offline"));
+        });
+        await expect(peer.getByText(/Your drafts are kept/)).toBeVisible();
+
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await page.route("**/auth/session", async (route) => {
+            if (route.request().method() !== "POST") return route.continue();
+            await held;
+            if (succeeds) return route.continue();
+            await route.fulfill({ status: 503, json: { error: "retry" } });
+        });
+        try {
+            const logout = page.waitForRequest(
+                (request) =>
+                    request.url().endsWith("/auth/session") &&
+                    request.method() === "POST",
+            );
+            await page.getByRole("button", { name: "Sign out" }).click();
+            await logout;
+            await date.selectOption("day-first");
+            await expect
+                .poll(() =>
+                    peer.evaluate(
+                        async (owner) =>
+                            (await navigator.locks.query()).pending?.some(
+                                (lock) => lock.name === "subtotal-sync-" + owner,
+                            ),
+                        user.id,
+                    ),
+                )
+                .toBe(true);
+        } finally {
+            release();
+        }
+
+        if (succeeds) {
+            await expect(page).toHaveURL("http://127.0.0.1:3100/");
+            await expect(peer.getByText(/Could not save/)).toBeVisible();
+            await expect(date).toHaveValue("iso");
+        } else {
+            await expect(page.getByText(/Couldn’t sign out/)).toBeVisible();
+            await expect(peer.getByText(/1 pending change ·/)).toBeVisible();
+            await expect(date).toHaveValue("day-first");
+        }
+        const queued = await peer.evaluate(
+            (owner) =>
+                new Promise<number>((resolve, reject) => {
+                    const open = indexedDB.open("subtotal-member-outbox", 1);
+                    open.onerror = () => reject(open.error);
+                    open.onsuccess = () => {
+                        const db = open.result;
+                        const request = db
+                            .transaction("pending")
+                            .objectStore("pending")
+                            .get(owner);
+                        request.onerror = () => reject(request.error);
+                        request.onsuccess = () =>
+                            resolve(request.result?.items.length ?? 0);
+                        db.close();
+                    };
+                }),
+            user.id,
+        );
+        expect(queued).toBe(succeeds ? 0 : 1);
+        expect(cloud).toEqual(initial);
+        await peer.close();
+        if (succeeds) {
+            used = false;
+            await page.goto("/sign-in?next=/app/settings");
+            await page.getByText("Continue with Google").click();
+            await expect(page.getByLabel("Date format")).toHaveValue("iso");
+            await expect(page.getByText(/Signed in ·/)).toBeVisible();
+            expect(cloud).toEqual(initial);
+            // A fresh repository for the same owner can still save.
+            await page.getByLabel("Date format").selectOption("month-first");
+            await expect.poll(() => cloud?.preferences.dateFormat).toBe("month-first");
+        }
+    });
+}

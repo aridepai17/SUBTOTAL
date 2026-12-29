@@ -184,10 +184,10 @@ function Member({
             }
             open(guest);
         }
+        const stop = repo.watch(report);
         void start().catch(() => {
             if (active) fail(true);
         });
-        const stop = repo.watch(report);
         return () => {
             active = false;
             stop();

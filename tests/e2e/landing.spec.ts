@@ -14,7 +14,10 @@ for (const width of [375, 1280]) {
         await day.click();
         await expect(row).toHaveAttribute("aria-pressed", "true");
         for (const id of ["features", "privacy", "faq", "calendar"]) {
-            await page.locator('nav a[href="#' + id + '"]').click();
+            await page
+                .getByRole("navigation", { name: "Explore" })
+                .locator('a[href="#' + id + '"]')
+                .click();
             await expect(page.locator("#" + id)).toBeFocused();
         }
         await expect(row).toHaveAttribute("aria-pressed", "true");

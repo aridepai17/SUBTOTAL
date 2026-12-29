@@ -8,7 +8,6 @@ import { Preview, History } from "../components/landing/Preview";
 import { demo } from "../fixtures/samples";
 import { forecast } from "../domain/forecasts";
 import { upcomingAgenda } from "../domain/agenda";
-import { addDays } from "../domain/recurrence";
 import "../components/landing/landing.css";
 const { workspace: w, today } = demo;
 const rates = forecast(w, () => new Date(today + "T12:00:00Z"));
@@ -22,20 +21,26 @@ function Brand() {
         </div>
     );
 }
+function Explore({ className }: { className: string }) {
+    return (
+        <nav aria-label="Explore" className={className}>
+            <Jump id="calendar">The calendar</Jump>
+            <Jump id="features">Why bother</Jump>
+            <Jump id="privacy">Privacy</Jump>
+            <Jump id="faq">FAQ</Jump>
+        </nav>
+    );
+}
 export default function Home() {
     return (
         <div className="public">
             <header>
                 <Brand />
-                <nav aria-label="Explore">
-                    <Jump id="calendar">The calendar</Jump>
-                    <Jump id="features">Why bother</Jump>
-                    <Jump id="privacy">Privacy</Jump>
-                    <Jump id="faq">FAQ</Jump>
-                </nav>
+                <Explore className="explore-wide" />
                 <AccountLink />
                 <ThemePicker />
                 <Entry />
+                <Explore className="explore-compact" />
             </header>
             <main>
                 <section className="hero">
@@ -58,7 +63,7 @@ export default function Home() {
                             <Jump id="calendar">See what it does ↓</Jump>
                         </div>
                         <small>
-                            Free to use · No sign-in needed · Optional sync planned
+                            Free to use · No sign-in needed · Optional account sync
                         </small>
                         <Preview />
                         <Link className="primary" prefetch={false} href="/app">
@@ -181,10 +186,6 @@ export default function Home() {
                         <Link className="primary" prefetch={false} href="/app">
                             Open the app →
                         </Link>
-                        <p>
-                            Sample history starts {w.trackingStart}. The 30-day preview
-                            ends {addDays(rolling.until, -1)}.
-                        </p>
                         <Jump id="calendar">Back to the calendar ↑</Jump>
                     </div>
                 </section>

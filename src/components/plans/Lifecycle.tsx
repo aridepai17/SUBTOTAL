@@ -10,7 +10,7 @@ import {
     restartPlan,
     renewal,
 } from "../../domain/lifecycle";
-import type { Plan, Workspace } from "../../domain/schema";
+import type { Command, Plan, Workspace } from "../../domain/schema";
 import { useRepository } from "../../components/shell/Workspace";
 import { money } from "../shell/Views";
 import { Button } from "../ui/controls";
@@ -92,7 +92,7 @@ export function LifecycleActions(props: Props) {
 export function LifecycleDialog(
     props: Props & { help?: boolean; close: (saved?: Workspace) => void },
 ) {
-    const { applyCommand } = useRepository();
+    const { applyCommand, readSnapshot } = useRepository();
     const [{ plan: p, workspace: w, today }] = useState(props);
     const action = lifecycleAction(p, today);
     const restart = action === "Restart";
@@ -104,7 +104,7 @@ export function LifecycleDialog(
     const [error, fail] = useState("");
     const [saving, lock] = useState(false);
     const busy = useRef(false);
-    const [operationId] = useState(() => crypto.randomUUID());
+    const [pending, remember] = useState<Extract<Command, { type: "putPlan" }>>();
     const stale =
         props.plan.revision !== p.revision ||
         props.today !== today ||
@@ -166,24 +166,55 @@ export function LifecycleDialog(
                 ? e.message
                 : "Check the schedule and dates.";
     }
+    const identical =
+        pending &&
+        change &&
+        JSON.stringify(pending.plan) === JSON.stringify(change.record);
+    // An unchanged retry can confirm an earlier committed write even
+    // if polling has advanced the plan revision. Never retry across contexts
+    // or after the reviewed billing day changes.
+    const blocked =
+        props.workspace.id !== w.id || props.today !== today || (stale && !identical);
     async function save() {
-        if (!change || stale || busy.current || (!approved && change.removed.length))
+        if (!change || blocked || busy.current || (!approved && change.removed.length))
             return;
         busy.current = true;
         lock(true);
         try {
-            const saved = await applyCommand({
-                schemaVersion: 1,
-                operationId,
-                workspaceId: w.id,
-                type: "putPlan",
-                currency: w.currency,
-                expectedRevision: w.revision,
-                plan: change.record,
-            });
+            fail("");
+            if (pending && !identical) {
+                const latest = await readSnapshot();
+                if (
+                    latest.id !== w.id ||
+                    latest.revision !== w.revision ||
+                    latest.plans.find((plan) => plan.id === p.id)?.revision !== p.revision
+                ) {
+                    fail(
+                        "An earlier save or another change may have succeeded. Review the latest subscription before changing it.",
+                    );
+                    return;
+                }
+                // Both requests use the same original revision. If the old
+                // request is still in flight, only one can commit.
+            }
+            const request: Extract<Command, { type: "putPlan" }> =
+                identical && pending
+                    ? pending
+                    : {
+                          schemaVersion: 1,
+                          operationId: crypto.randomUUID(),
+                          workspaceId: w.id,
+                          type: "putPlan",
+                          currency: w.currency,
+                          expectedRevision: w.revision,
+                          plan: change.record,
+                      };
+            remember(request);
+            const saved = await applyCommand(request);
             props.close(saved);
         } catch {
             fail("Could not save. Review the latest subscription and try again.");
+        } finally {
             lock(false);
             busy.current = false;
         }
@@ -294,11 +325,12 @@ export function LifecycleDialog(
                                     </label>
                                 </>
                             )}
-                            {(stale || problem || error) && (
+                            {(blocked || problem || error) && (
                                 <p role="alert">
-                                    {stale
-                                        ? "This subscription or date changed. Close and reopen to review."
-                                        : error || problem}
+                                    {error ||
+                                        (blocked
+                                            ? "This subscription or date changed. Close and reopen to review."
+                                            : problem)}
                                 </p>
                             )}
                             {!restart && !undo && (
@@ -314,7 +346,7 @@ export function LifecycleDialog(
                                 busy={saving}
                                 disabled={
                                     !change ||
-                                    stale ||
+                                    blocked ||
                                     (!approved && !!change.removed.length)
                                 }
                                 onClick={save}

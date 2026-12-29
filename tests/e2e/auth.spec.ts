@@ -461,3 +461,97 @@ test("temporary session failure keeps the open plan and gates writes until verif
     expect(payloads).toEqual([payloads[0], payloads[0], payloads[0]]);
     expect(cloud?.plans).toHaveLength(1);
 });
+
+for (const scenario of ["cancellation", "restart", "committed"] as const) {
+    test(`lifecycle retry safely handles an edited ${scenario} request`, async ({
+        page,
+    }) => {
+        test.setTimeout(60000);
+        await page.clock.setFixedTime(new Date("2026-12-29T12:00:00Z"));
+        await page.goto("/sign-in?next=/app/subscriptions");
+        await page.getByText("Continue with Google").click();
+        await expect(page.getByText("No subscriptions yet")).toBeVisible();
+        await page.getByRole("button", { name: "Add subscription" }).click();
+        await page.getByLabel("Service", { exact: true }).fill("Retry service");
+        await page.getByText("Continue with custom service").click();
+        await page.getByLabel(/Monthly price/).fill("8.99");
+        await page.getByText("Save subscription").click();
+        await page.getByRole("link", { name: /Retry service/ }).click();
+        const button = (name: string) => page.getByRole("button", { name, exact: true });
+        await button("Mark as cancelled").click();
+        const dialog = page.getByRole("dialog");
+        const cancellationDate = page.getByLabel("First day without billing");
+        if (scenario === "restart") {
+            await cancellationDate.fill("2026-12-29");
+            await button("Confirm cancellation").click();
+            await expect(dialog).toBeHidden();
+            await button("Restart").click();
+            await page.getByLabel("Restart date").fill("2027-01-10");
+            await page.getByLabel(/New price/).fill("10");
+        } else {
+            await cancellationDate.fill("2027-01-10");
+        }
+
+        const revision = cloud!.revision;
+        const writes: Command[][] = [];
+        await page.route("**/auth/workspace", async (route) => {
+            const commands = route.request().postDataJSON().commands as
+                Command[] | undefined;
+            if (!commands) return route.continue();
+            writes.push(commands);
+            if (writes.length <= 2) {
+                if (scenario === "committed") await route.fetch();
+                return route.abort();
+            }
+            return route.continue();
+        });
+        const confirm = button(
+            scenario === "restart" ? "Confirm restart" : "Confirm cancellation",
+        );
+        await confirm.click();
+        await expect(dialog.getByText(/Could not save/)).toBeVisible();
+        expect(writes).toHaveLength(2);
+        expect(writes[0]).toEqual(writes[1]);
+        expect(cloud!.revision).toBe(revision + (scenario === "committed" ? 1 : 0));
+
+        if (scenario === "restart") await page.getByLabel(/New price/).fill("12");
+        else await cancellationDate.fill("2027-01-11");
+
+        if (scenario === "committed") {
+            // The original request committed but both responses were lost.
+            // An edited request must not replace it using a new ID.
+            await confirm.click();
+            await expect(
+                dialog.getByText(/An earlier save or another change/),
+            ).toBeVisible();
+            await expect(confirm).toBeDisabled();
+            expect(writes).toHaveLength(2);
+            // Restore the original action to confirm its persisted receipt.
+            await cancellationDate.fill("2027-01-10");
+            await expect(page.getByText(/Signed in ·/)).toBeVisible();
+            await expect(confirm).toBeEnabled();
+            await confirm.click();
+            await expect(dialog).toBeHidden();
+            expect(writes).toHaveLength(3);
+            expect(writes[2]).toEqual(writes[0]);
+            expect(cloud!.plans[0].lifecycle.at(-1)?.startsOn).toBe("2027-01-10");
+        } else {
+            await confirm.click();
+            await expect(dialog).toBeHidden();
+            expect(writes).toHaveLength(3);
+            expect(writes[2][0].operationId).not.toBe(writes[0][0].operationId);
+            expect(writes[2][0].expectedRevision).toBe(writes[0][0].expectedRevision);
+            // A late delivery of the abandoned request must lose the revision race.
+            const delayed = await page.request.post("/auth/workspace", {
+                headers: { origin: "http://127.0.0.1:3100" },
+                data: { owner: user.id, zone: cloud!.timeZone, commands: writes[0] },
+            });
+            expect(delayed.status()).toBe(409);
+
+            if (scenario === "restart")
+                expect(cloud!.plans[0].prices.at(-1)?.amountMinor).toBe(1200);
+            else expect(cloud!.plans[0].lifecycle.at(-1)?.startsOn).toBe("2027-01-11");
+        }
+        expect(cloud!.revision).toBe(revision + 1);
+    });
+}

@@ -140,7 +140,14 @@ export function Shell({ children }: { children: ReactNode }) {
                                                 ? "Account workspace"
                                                 : "Guest workspace"}
                                         </Dialog.Description>
-                                        <HeaderAdd done={() => setOpen(false)} />
+                                        <HeaderAdd
+                                            done={() => {
+                                                // A later workspace refresh may remove the
+                                                // origin. Return to the persistent Add trigger.
+                                                addOrigin.current = null;
+                                                setOpen(false);
+                                            }}
+                                        />
                                         <Dialog.Close asChild>
                                             <Button>Close</Button>
                                         </Dialog.Close>

@@ -56,6 +56,41 @@ test("empty list and Insights actions return keyboard focus to their origin", as
     }
 });
 
+test("first plan save restores focus after a delayed list refresh", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/app/subscriptions");
+    const origin = page.getByRole("button", { name: "Add your first plan" });
+    const header = page
+        .locator("header")
+        .getByRole("button", { name: "Add subscription" });
+    await origin.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Spotify" }).click();
+    await dialog.getByLabel(/Monthly price/).fill("8.99");
+
+    // Hold the guest change notification until after close autofocus has run.
+    await page.evaluate(() => {
+        const post = BroadcastChannel.prototype.postMessage;
+        BroadcastChannel.prototype.postMessage = function (message: unknown) {
+            if (this.name === "subtotal-guest-changed") {
+                BroadcastChannel.prototype.postMessage = post;
+                return;
+            }
+            post.call(this, message);
+        };
+    });
+    await dialog.getByRole("button", { name: "Save subscription" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(origin).toBeVisible();
+    await expect(header).toBeFocused();
+
+    // Deliver the delayed notification and verify that the origin disappears.
+    await page.evaluate(() => window.dispatchEvent(new Event("subtotal-guest-changed")));
+    await expect(page.getByRole("link", { name: /Spotify/ })).toBeVisible();
+    await expect(origin).toHaveCount(0);
+    await expect(header).toBeFocused();
+});
+
 test("compact list filters fit together and a populated list retains its totals", async ({
     page,
 }) => {

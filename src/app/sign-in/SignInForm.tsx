@@ -2,7 +2,8 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { emailAddress } from "../../lib/supabase/paths";
-import { useSessionState } from "../../components/Account";
+import { hasPending } from "../../data/outbox";
+import { useIdentity } from "../../components/Account";
 
 function message(reason: string) {
     switch (reason) {
@@ -25,7 +26,7 @@ export function SignInForm({
     reason: string;
     sample: boolean;
 }) {
-    const state = useSessionState();
+    const { state, owner } = useIdentity();
     const input = useRef<HTMLInputElement>(null);
     const busy = useRef(false);
     const [email, setEmail] = useState("");
@@ -64,6 +65,10 @@ export function SignInForm({
         flag(false);
         let leaving = false;
         try {
+            if (provider === "logout" && owner && (await hasPending(owner))) {
+                say("Sync or resolve your pending edits in the app before signing out.");
+                return;
+            }
             const response = await fetch(
                 provider === "logout" ? "/auth/session" : "/auth/start",
                 {

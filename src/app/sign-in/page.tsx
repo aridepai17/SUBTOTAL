@@ -28,8 +28,8 @@ export default async function SignIn({
                         <span>Any device.</span>
                     </h2>
                     <p>
-                        Sign in to get ready for sync. Your list stays in this browser for
-                        now.
+                        Sync subscriptions across devices. You choose whether to add
+                        browser plans.
                     </p>
                     <div className="dates" aria-hidden="true">
                         {["12", "16", "31"].map((day) => (

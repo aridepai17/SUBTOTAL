@@ -46,7 +46,7 @@ const questions = [
     ],
     [
         "Do I need to sign in?",
-        "No. Your guest list works in this browser. Account sync is planned.",
+        "No. Your guest list works in this browser. Sign in to sync across devices.",
     ],
     [
         "Where is my list stored?",

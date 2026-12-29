@@ -1,7 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
+import type { Workspace, Command } from "../../src/domain/schema";
+import { project } from "../../src/data/mutations";
+let cloud: Workspace | null = null;
+const receipts = new Map<string, string>();
 const user = {
+    email: "person@example.org",
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     aud: "authenticated",
     role: "authenticated",
@@ -77,7 +82,32 @@ const server = createServer(async (req, res) => {
         }
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (url.pathname === "/rest/v1/rpc/subtotal_snapshot")
-            return cloudError ? reply({ message: "offline" }, 400) : reply(null);
+            return cloudError ? reply({ message: "offline" }, 400) : reply(cloud);
+        if (url.pathname === "/rest/v1/rpc/subtotal_open") {
+            cloud ??= {
+                schemaVersion: 1,
+                context: { kind: "account", ownerId: user.id },
+                id: crypto.randomUUID(),
+                revision: 0,
+                currency: "USD",
+                timeZone: data.p_zone,
+                trackingStart: "2026-12-29",
+                preferences: { weekStartsOn: "sunday", dateFormat: "iso", alertDays: 3 },
+                plans: [],
+            };
+            return reply(cloud.id);
+        }
+        if (url.pathname === "/rest/v1/rpc/subtotal_batch" && cloud) {
+            for (const c of data.commands as Command[]) {
+                const prior = receipts.get(c.operationId);
+                if (prior === JSON.stringify(c)) continue;
+                if (prior || c.expectedRevision !== cloud.revision)
+                    return reply({ code: "P0001" }, 400);
+                cloud = project(cloud, c);
+                receipts.set(c.operationId, JSON.stringify(c));
+            }
+            return reply(cloud.revision);
+        }
     }
     reply({ message: "expired" }, 400);
 });
@@ -92,6 +122,8 @@ test.afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 test.beforeEach(() => {
+    cloud = null;
+    receipts.clear();
     sent = challenge = "";
     deny = used = cloudError = false;
     verification = "valid";
@@ -285,5 +317,241 @@ for (const failure of ["error", "different"] as const) {
         expect(await (await page.request.get("/auth/session")).json()).toEqual({
             state: "guest",
         });
+    });
+}
+
+test("defer and decline, import once after a lost response and sync another browser", async ({
+    page,
+    context,
+    browser,
+}) => {
+    test.setTimeout(60000);
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Service", { exact: true }).fill("Cloud");
+    await page.getByText("Continue with custom service").click();
+    await page.getByLabel(/Monthly price/).fill("2.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByRole("link", { name: /Cloud/ })).toBeVisible();
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("person@example.org");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await page.getByText("Keep my account list only").click();
+    await page.reload();
+    await expect(page.getByText("Review browser list")).toBeVisible();
+    await expect(dialog).toBeHidden();
+    expect(cloud?.plans).toEqual([]);
+    const other = await browser.newContext({
+        storageState: { cookies: await context.cookies(), origins: [] },
+    });
+    try {
+        const second = await other.newPage();
+        await second.goto("http://127.0.0.1:3100/app/subscriptions");
+        await expect(second.getByText("No subscriptions yet")).toBeVisible();
+        await page.getByText("Review browser list").click();
+        let writes = 0;
+        await page.route("**/auth/workspace", async (route) => {
+            if (!route.request().postDataJSON().commands) return route.continue();
+            const response = await route.fetch();
+            if (++writes === 1) return route.abort();
+            return route.fulfill({ response });
+        });
+        await page.getByText("Add them to my account").click();
+        await expect(dialog).toBeHidden();
+        expect(writes).toBe(2);
+        expect(receipts.size).toBe(1);
+        expect(cloud?.plans).toHaveLength(1);
+        await second.evaluate(() => window.dispatchEvent(new Event("online")));
+        await expect(second.getByRole("link", { name: /Cloud/ })).toBeVisible();
+        await page.getByText("Review browser list").click();
+        await expect(dialog).toContainText("Same origin");
+        await page.getByText("Use account version").click();
+        await page.getByText("Add them to my account").click();
+        await expect(dialog).toBeHidden();
+        expect(writes).toBe(2);
+
+        // Simulate two similar records added on another device with no exact origin.
+        const first = {
+            ...cloud!.plans[0],
+            originId: crypto.randomUUID(),
+            notes: "Personal account",
+        };
+        const secondPlan = {
+            ...first,
+            id: crypto.randomUUID(),
+            originId: crypto.randomUUID(),
+            notes: "Family account",
+        };
+        cloud = { ...cloud!, revision: cloud!.revision + 1, plans: [first, secondPlan] };
+        await page.getByText("Review browser list").click();
+        await expect(dialog).toContainText("Several similar subscriptions");
+        await expect(dialog).toContainText("Personal account");
+        await expect(dialog).toContainText("Family account");
+        await expect(dialog.getByText("Use browser version")).toHaveCount(0);
+        await dialog.getByRole("radio", { name: "Keep both", exact: true }).check();
+        await dialog.getByText("Add them to my account").click();
+        await expect(dialog).toBeHidden();
+        expect(cloud.plans).toHaveLength(3);
+        expect(cloud.plans.slice(0, 2)).toEqual([first, secondPlan]);
+    } finally {
+        await other.close();
+    }
+});
+
+test("temporary session failure keeps the open plan and gates writes until verified", async ({
+    page,
+}) => {
+    test.setTimeout(60000);
+    await page.goto("/sign-in?next=/app/subscriptions");
+    await page.getByText("Continue with Google").click();
+    await expect(page.getByText("No subscriptions yet")).toBeVisible();
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Service", { exact: true }).fill("Pending cloud");
+    await page.getByText("Continue with custom service").click();
+    const price = page.getByLabel(/Monthly price/);
+    await price.fill("8.99");
+    let unavailable = true;
+    await page.route("**/auth/session", (route) =>
+        unavailable
+            ? route.fulfill({ status: 503, json: { state: "unavailable" } })
+            : route.continue(),
+    );
+    let writes = 0;
+    const payloads: unknown[] = [];
+    await page.route("**/auth/workspace", async (route) => {
+        const commands = route.request().postDataJSON().commands;
+        if (!commands) return route.continue();
+        writes++;
+        payloads.push(commands);
+        const response = await route.fetch();
+        if (writes <= 2) return route.abort();
+        return route.fulfill({ response });
+    });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(page.getByText(/Your drafts are kept/)).toBeVisible();
+    await expect(price).toHaveValue("8.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByText(/Could not save/)).toBeVisible();
+    expect(writes).toBe(0);
+    unavailable = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(page.getByText(/Signed in ·/)).toBeVisible();
+    await expect(price).toHaveValue("8.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByText(/Could not save/)).toBeVisible();
+    expect(writes).toBe(2);
+    expect(cloud?.plans).toHaveLength(1);
+    // Let the repository see the committed revision before the explicit retry.
+    const refreshed = page.waitForResponse(
+        (response) =>
+            response.url().endsWith("/auth/workspace") &&
+            !response.request().postDataJSON().commands &&
+            response.ok(),
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await refreshed;
+    await expect(page.getByText(/Signed in ·/)).toBeVisible();
+    await page.getByText("Save subscription").click();
+    await expect(page.getByRole("link", { name: /Pending cloud/ })).toBeVisible();
+    expect(writes).toBe(3);
+    expect(payloads).toEqual([payloads[0], payloads[0], payloads[0]]);
+    expect(cloud?.plans).toHaveLength(1);
+});
+
+for (const scenario of ["cancellation", "restart", "committed"] as const) {
+    test(`lifecycle retry safely handles an edited ${scenario} request`, async ({
+        page,
+    }) => {
+        test.setTimeout(60000);
+        await page.clock.setFixedTime(new Date("2026-12-29T12:00:00Z"));
+        await page.goto("/sign-in?next=/app/subscriptions");
+        await page.getByText("Continue with Google").click();
+        await expect(page.getByText("No subscriptions yet")).toBeVisible();
+        await page.getByRole("button", { name: "Add subscription" }).click();
+        await page.getByLabel("Service", { exact: true }).fill("Retry service");
+        await page.getByText("Continue with custom service").click();
+        await page.getByLabel(/Monthly price/).fill("8.99");
+        await page.getByText("Save subscription").click();
+        await page.getByRole("link", { name: /Retry service/ }).click();
+        const button = (name: string) => page.getByRole("button", { name, exact: true });
+        await button("Mark as cancelled").click();
+        const dialog = page.getByRole("dialog");
+        const cancellationDate = page.getByLabel("First day without billing");
+        if (scenario === "restart") {
+            await cancellationDate.fill("2026-12-29");
+            await button("Confirm cancellation").click();
+            await expect(dialog).toBeHidden();
+            await button("Restart").click();
+            await page.getByLabel("Restart date").fill("2027-01-10");
+            await page.getByLabel(/New price/).fill("10");
+        } else {
+            await cancellationDate.fill("2027-01-10");
+        }
+
+        const revision = cloud!.revision;
+        const writes: Command[][] = [];
+        await page.route("**/auth/workspace", async (route) => {
+            const commands = route.request().postDataJSON().commands as
+                Command[] | undefined;
+            if (!commands) return route.continue();
+            writes.push(commands);
+            if (writes.length <= 2) {
+                if (scenario === "committed") await route.fetch();
+                return route.abort();
+            }
+            return route.continue();
+        });
+        const confirm = button(
+            scenario === "restart" ? "Confirm restart" : "Confirm cancellation",
+        );
+        await confirm.click();
+        await expect(dialog.getByText(/Could not save/)).toBeVisible();
+        expect(writes).toHaveLength(2);
+        expect(writes[0]).toEqual(writes[1]);
+        expect(cloud!.revision).toBe(revision + (scenario === "committed" ? 1 : 0));
+
+        if (scenario === "restart") await page.getByLabel(/New price/).fill("12");
+        else await cancellationDate.fill("2027-01-11");
+
+        if (scenario === "committed") {
+            // The original request committed but both responses were lost.
+            // An edited request must not replace it using a new ID.
+            await confirm.click();
+            await expect(
+                dialog.getByText(/An earlier save or another change/),
+            ).toBeVisible();
+            await expect(confirm).toBeDisabled();
+            expect(writes).toHaveLength(2);
+            // Restore the original action to confirm its persisted receipt.
+            await cancellationDate.fill("2027-01-10");
+            await expect(page.getByText(/Signed in ·/)).toBeVisible();
+            await expect(confirm).toBeEnabled();
+            await confirm.click();
+            await expect(dialog).toBeHidden();
+            expect(writes).toHaveLength(3);
+            expect(writes[2]).toEqual(writes[0]);
+            expect(cloud!.plans[0].lifecycle.at(-1)?.startsOn).toBe("2027-01-10");
+        } else {
+            await confirm.click();
+            await expect(dialog).toBeHidden();
+            expect(writes).toHaveLength(3);
+            expect(writes[2][0].operationId).not.toBe(writes[0][0].operationId);
+            expect(writes[2][0].expectedRevision).toBe(writes[0][0].expectedRevision);
+            // A late delivery of the abandoned request must lose the revision race.
+            const delayed = await page.request.post("/auth/workspace", {
+                headers: { origin: "http://127.0.0.1:3100" },
+                data: { owner: user.id, zone: cloud!.timeZone, commands: writes[0] },
+            });
+            expect(delayed.status()).toBe(409);
+
+            if (scenario === "restart")
+                expect(cloud!.plans[0].prices.at(-1)?.amountMinor).toBe(1200);
+            else expect(cloud!.plans[0].lifecycle.at(-1)?.startsOn).toBe("2027-01-11");
+        }
+        expect(cloud!.revision).toBe(revision + 1);
     });
 }

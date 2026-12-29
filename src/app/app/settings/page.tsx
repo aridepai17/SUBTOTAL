@@ -6,7 +6,7 @@ import { Screen } from "../../../components/shell/Shell";
 import { useWorkspace } from "../../../components/shell/Workspace";
 import { Button, TextLink } from "../../../components/ui/controls";
 import ThemePicker from "../../../components/theme/ThemePicker";
-import { applyCommand } from "../../../data/guest";
+import { useRepository } from "../../../components/shell/Workspace";
 import { downloadBackup, lastExport, watchExport } from "../../../data/local-export";
 import {
     currency,
@@ -21,6 +21,7 @@ import "./settings.css";
 
 type Selection = Pick<Workspace, "currency" | "preferences">;
 export default function Settings() {
+    const { applyCommand, review } = useRepository();
     const { workspace: observed, today } = useWorkspace();
     const [saved, commit] = useState<Workspace>();
     const workspace =
@@ -61,7 +62,7 @@ export default function Settings() {
                     : { ...envelope, type: "setPreferences", ...change },
             );
             commit(result);
-            say("Saved in this browser.");
+            say(review ? "Saved to your account." : "Saved in this browser.");
         } catch {
             say("Could not save. Review the current settings and try again.");
         } finally {
@@ -76,11 +77,22 @@ export default function Settings() {
         <div className="settings mx-auto max-w-[720px]">
             <Screen title="Settings">
                 <section className="shell-panel">
-                    <h2>Guest workspace</h2>
-                    <p>
-                        Your list is stored in this browser. Clearing site data removes
-                        it.
-                    </p>
+                    {review ? (
+                        <>
+                            <h2>Account workspace</h2>
+                            <Button variant="secondary" onClick={review}>
+                                Review browser list
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <h2>Guest workspace</h2>
+                            <p>
+                                Your list is stored in this browser. Clearing site data
+                                removes it.
+                            </p>
+                        </>
+                    )}
                     <AccountLink className="font-bold underline" />
                 </section>
                 <section className="shell-panel">
@@ -194,50 +206,56 @@ export default function Settings() {
                     />
                 </section>
                 <p role="status">{notice}</p>
-                <section className="shell-panel" id="export">
-                    <h2>Personal guest backup</h2>
-                    <strong>
-                        {count} subscription{count === 1 ? "" : "s"}
-                    </strong>
-                    <p>
-                        Includes paused and cancelled subscriptions. Anyone with the JSON
-                        file can read it, including your notes.
-                    </p>
-                    <p>
-                        Last export started on this device ·{" "}
-                        {exported ? (
-                            <time dateTime={exported}>
-                                {new Date(exported).toLocaleString()}
-                            </time>
-                        ) : (
-                            "No export recorded"
-                        )}
-                    </p>
-                    <Button
-                        disabled={!!pending}
-                        onClick={() => {
-                            try {
-                                report(
-                                    downloadBackup(workspace)
-                                        ? "Download requested."
-                                        : "Download requested. Could not record the export time.",
-                                );
-                            } catch {
-                                report("Could not start the download. Try again.");
-                            }
-                        }}
-                    >
-                        Export JSON
-                    </Button>
-                    {download && <p role="status">{download}</p>}
-                    <TextLink href="/demo">Explore sample data</TextLink>
-                </section>
-                <Recovery
-                    key={workspace.id}
-                    w={workspace}
-                    waiting={!!pending}
-                    commit={commit}
-                />
+                {!review && (
+                    <>
+                        <section className="shell-panel" id="export">
+                            <h2>Personal guest backup</h2>
+                            <strong>
+                                {count} subscription{count === 1 ? "" : "s"}
+                            </strong>
+                            <p>
+                                Includes paused and cancelled subscriptions. Anyone with
+                                the JSON file can read it, including your notes.
+                            </p>
+                            <p>
+                                Last export started on this device ·{" "}
+                                {exported ? (
+                                    <time dateTime={exported}>
+                                        {new Date(exported).toLocaleString()}
+                                    </time>
+                                ) : (
+                                    "No export recorded"
+                                )}
+                            </p>
+                            <Button
+                                disabled={!!pending}
+                                onClick={() => {
+                                    try {
+                                        report(
+                                            downloadBackup(workspace)
+                                                ? "Download requested."
+                                                : "Download requested. Could not record the export time.",
+                                        );
+                                    } catch {
+                                        report(
+                                            "Could not start the download. Try again.",
+                                        );
+                                    }
+                                }}
+                            >
+                                Export JSON
+                            </Button>
+                            {download && <p role="status">{download}</p>}
+                            <TextLink href="/demo">Explore sample data</TextLink>
+                        </section>
+                        <Recovery
+                            key={workspace.id}
+                            w={workspace}
+                            waiting={!!pending}
+                            commit={commit}
+                        />
+                    </>
+                )}
             </Screen>
         </div>
     );

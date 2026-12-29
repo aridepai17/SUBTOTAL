@@ -39,7 +39,7 @@ export function EditPlan({
                         </Dialog.Close>
                     </div>
                     <Dialog.Description>
-                        Changes apply to your guest workspace.
+                        Changes apply to your {workspace.context.kind} workspace.
                     </Dialog.Description>
                     <PlanForm
                         workspace={workspace}

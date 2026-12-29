@@ -14,7 +14,7 @@ import { planDetail } from "../../../../domain/detail";
 import { eligible, type Management } from "../../../../domain/manage";
 import { LifecycleActions } from "../../../../components/plans/Lifecycle";
 import { managementPreview } from "../../../../components/plans/managementPreview";
-import { applyCommand } from "../../../../data/guest";
+import { useRepository } from "../../../../components/shell/Workspace";
 import { Confirm } from "../../../../components/ui/overlays";
 import { Button } from "../../../../components/ui/controls";
 import type { Plan } from "../../../../domain/schema";
@@ -40,6 +40,7 @@ export default function Detail() {
     return <RecordView key={id + sample} id={id} sample={sample} />;
 }
 function RecordView({ id, sample }: { id: string; sample: boolean }) {
+    const { applyCommand } = useRepository();
     const guest = useWorkspace();
     const { workspace: w, today } = sample ? demo : guest;
     const p = w.plans.find((x) => x.id === id.toLowerCase());

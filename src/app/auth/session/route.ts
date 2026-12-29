@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
-import { workspace } from "../../../domain/schema";
 
 export async function GET(req: NextRequest) {
     const config = configuration();
@@ -19,19 +18,9 @@ export async function GET(req: NextRequest) {
                             : "guest",
                 }),
             );
-        if (req.nextUrl.searchParams.has("account")) {
-            const result = await client.rpc("subtotal_snapshot");
-            const snapshot = workspace.nullable().safeParse(result.data);
-            if (
-                result.error ||
-                !snapshot.success ||
-                (snapshot.data &&
-                    (snapshot.data.context.kind !== "account" ||
-                        snapshot.data.context.ownerId !== data.user.id))
-            )
-                return commit(json({ state: "cloud-error" }));
-        }
-        return commit(json({ state: "member" }));
+        return commit(
+            json({ state: "member", owner: data.user.id, email: data.user.email }),
+        );
     } catch {
         return commit(json({ state: "unavailable" }, 503));
     }

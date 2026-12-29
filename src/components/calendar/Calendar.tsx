@@ -108,7 +108,13 @@ export default function Calendar() {
     return (
         <>
             <div className="cal-mode">
-                <span>{view.sample ? "Sample data · Read only" : "Guest workspace"}</span>
+                <span>
+                    {view.sample
+                        ? "Sample data · Read only"
+                        : workspace.context.kind === "account"
+                          ? "Account workspace"
+                          : "Guest workspace"}
+                </span>
                 <button onClick={switchMode}>
                     {view.sample ? "Return to my calendar" : "Load sample data"}
                 </button>

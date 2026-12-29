@@ -10,7 +10,7 @@ import { useWorkspace } from "../../../components/shell/Workspace";
 import { forecastOn } from "../../../domain/forecasts";
 import { chips, defaults, subscriptions } from "../../../domain/subscriptions";
 import { eligible, type Management } from "../../../domain/manage";
-import { applyCommand } from "../../../data/guest";
+import { useRepository } from "../../../components/shell/Workspace";
 import { Menu, Confirm } from "../../../components/ui/overlays";
 import { Button } from "../../../components/ui/controls";
 import { LifecycleDialog, lifecycleAction } from "../../../components/plans/Lifecycle";
@@ -24,6 +24,7 @@ export default function Subscriptions() {
     );
 }
 function List() {
+    const { applyCommand } = useRepository();
     const { workspace: w, today } = useWorkspace();
     const params = useSearchParams();
     const router = useRouter();

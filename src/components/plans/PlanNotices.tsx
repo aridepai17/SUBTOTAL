@@ -1,13 +1,14 @@
 "use client";
 import { createContext, useState, useRef, type ReactNode } from "react";
 import Link from "next/link";
-import { applyCommand, readSnapshot } from "../../data/guest";
+import { useRepository } from "../../components/shell/Workspace";
 import { Button } from "../ui/controls";
 import type { Plan } from "../../domain/schema";
 
 type Notice = { message: string; created?: Plan; review?: string };
 export const Saved = createContext<(notice: Notice) => void>(() => {});
 export function PlanNotices({ children }: { children: ReactNode }) {
+    const { applyCommand, readSnapshot } = useRepository();
     const [notice, show] = useState<Notice>();
     const busy = useRef(false);
     async function undo(current: Notice) {

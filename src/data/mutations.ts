@@ -19,9 +19,12 @@ export class RevisionConflict extends Error {
 // New plans have revision zero. Saved plans use the workspace revision
 // of their last write. Never accept a stale whole-list replacement.
 export function applyLocal(current: Workspace, input: Command): Workspace {
+    if (current.context.kind === "account") throw Error("Wrong local workspace");
+    return project(current, input);
+}
+export function project(current: Workspace, input: Command): Workspace {
     const request = command.parse(input);
-    if (current.context.kind === "account" || request.workspaceId !== current.id)
-        throw new Error("Wrong local workspace");
+    if (request.workspaceId !== current.id) throw new Error("Wrong local workspace");
     const stale = request.expectedRevision !== current.revision;
     if (request.expectedRevision > current.revision) throw new RevisionConflict(current);
     if (request.type === "putPlan") {

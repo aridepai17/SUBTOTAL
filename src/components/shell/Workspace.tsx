@@ -1,6 +1,10 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { subscribe, exportRecovery } from "../../data/guest";
+import { Shell } from "./Shell";
+import { useIdentity, AccountNotice } from "../Account";
+import { account } from "../../data/account";
+import { MergeDialog, decisionKey } from "../MergeDialog";
+import { readSnapshot, applyCommand, subscribe, exportRecovery } from "../../data/guest";
 import { watchBillingDay } from "../../domain/billing-clock";
 import type { Workspace } from "../../domain/schema";
 import { Button } from "../ui/controls";
@@ -84,4 +88,132 @@ export function GuestProvider({ children }: { children: ReactNode }) {
         );
     if (!workspace || !today) return <Skeleton />;
     return <Context.Provider value={{ workspace, today }}>{children}</Context.Provider>;
+}
+
+const Repository = createContext<{
+    readSnapshot: typeof readSnapshot;
+    applyCommand: typeof applyCommand;
+    review?: () => void;
+}>({ readSnapshot, applyCommand });
+export const useRepository = () => useContext(Repository);
+export function WorkspaceRoot({ children }: { children: ReactNode }) {
+    const { state, owner, email } = useIdentity();
+    if (state === "checking") return <Skeleton />;
+    if (
+        owner &&
+        (state === "member" || state === "unavailable" || state === "cloud-error")
+    )
+        return (
+            <Member key={owner} owner={owner} email={email || owner}>
+                {children}
+            </Member>
+        );
+    if (state === "unavailable" || state === "cloud-error") return <AccountNotice />;
+    return (
+        <Shell>
+            <GuestProvider>{children}</GuestProvider>
+        </Shell>
+    );
+}
+
+function Member({
+    owner,
+    email,
+    children,
+}: {
+    owner: string;
+    email: string;
+    children: ReactNode;
+}) {
+    const [ready, loaded] = useState(false);
+    const [workspace, publish] = useState<Workspace>();
+    const { canWrite } = useIdentity();
+    const [repo] = useState(() => account(owner, publish, () => canWrite(owner)));
+    const [local, open] = useState<Workspace>();
+    const [today, tick] = useState("");
+    const [failed, fail] = useState(false);
+    const [offline, report] = useState(false);
+    const [notice, say] = useState("");
+    const zone = workspace?.timeZone;
+    useEffect(() => {
+        if (zone) return watchBillingDay(zone, tick);
+    }, [zone]);
+    useEffect(() => {
+        let active = true;
+        async function start() {
+            const [, guest] = await Promise.all([
+                repo.readSnapshot(),
+                readSnapshot().catch(() => null),
+            ]);
+            if (!active) return;
+            loaded(true);
+            if (!guest) {
+                say("Browser data unavailable. Retry from Settings.");
+                return;
+            }
+            if (
+                !guest.plans.length ||
+                new URLSearchParams(location.search).get("sample") === "1"
+            )
+                return;
+            try {
+                if (localStorage.getItem(decisionKey(owner, guest))) return;
+            } catch {
+                /* Prompt without persistence. */
+            }
+            open(guest);
+        }
+        void start().catch(() => {
+            if (active) fail(true);
+        });
+        const stop = repo.watch(report);
+        return () => {
+            active = false;
+            stop();
+        };
+    }, [owner, repo]);
+    async function review() {
+        open(undefined);
+        say("");
+        try {
+            const [, guest] = await Promise.all([repo.readSnapshot(), readSnapshot()]);
+            if (guest.plans.length) open(guest);
+            else say("No subscriptions in this browser.");
+        } catch {
+            say("Could not read both lists. Try again.");
+        }
+    }
+    if (failed)
+        return (
+            <p role="alert" className="shell-width pt-4">
+                Couldn’t load your account. Your browser list is separate.{" "}
+                <Button onClick={() => location.reload()}>Retry</Button>
+            </p>
+        );
+    if (!ready || !workspace || !today) return <Skeleton />;
+    return (
+        <Repository.Provider value={{ ...repo, review }}>
+            <Context.Provider value={{ workspace, today }}>
+                <Shell>
+                    {offline && (
+                        <p role="alert">
+                            Could not refresh your account. Check your connection.
+                        </p>
+                    )}
+                    {notice && <p role="status">{notice}</p>}
+                    {children}
+                </Shell>
+                {local && (
+                    <MergeDialog
+                        local={local}
+                        cloud={workspace}
+                        email={email}
+                        batch={repo.batch}
+                        close={() => open(undefined)}
+                        review={review}
+                    />
+                )}
+            </Context.Provider>
+        </Repository.Provider>
+    );
 }

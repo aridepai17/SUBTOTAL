@@ -1,5 +1,5 @@
 "use client";
-import { AccountLink, AccountNotice } from "../Account";
+import { AccountLink, AccountNotice, useIdentity } from "../Account";
 import { AddDialog } from "../calendar/AddDialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,6 +29,7 @@ const tabs = [
     ],
 ];
 export function Shell({ children }: { children: ReactNode }) {
+    const member = !!useIdentity().owner;
     const path = usePathname();
     const previous = useRef(path);
     useEffect(() => {
@@ -105,7 +106,9 @@ export function Shell({ children }: { children: ReactNode }) {
                                     <Dialog.Content className="ui-modal ui-editor cal-detail gap-4 p-6">
                                         <Dialog.Title>Add subscription</Dialog.Title>
                                         <Dialog.Description>
-                                            Guest workspace
+                                            {member
+                                                ? "Account workspace"
+                                                : "Guest workspace"}
                                         </Dialog.Description>
                                         <HeaderAdd done={() => setOpen(false)} />
                                         <Dialog.Close asChild>

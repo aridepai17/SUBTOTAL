@@ -63,6 +63,7 @@ fieldset.ui-field:disabled {
         transform: translateY(-1px);
     }
     .ui-action:enabled:active {
+        transition-duration: 70ms;
         transform: translate(4px, 4px);
         box-shadow: none;
     }

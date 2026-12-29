@@ -207,11 +207,6 @@
     }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .agenda-switch button {
-        transition:
-            background-color 140ms,
-            color 140ms;
-    }
     .agenda-row {
         transition: background-color 150ms;
     }

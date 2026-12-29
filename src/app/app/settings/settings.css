@@ -1,0 +1,76 @@
+.settings {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.settings .shell-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: clamp(16px, 4vw, 28px);
+    scroll-margin: 90px;
+}
+.settings h2 {
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+.settings p {
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+.settings label,
+.settings legend,
+.settings dt {
+    font-weight: 700;
+}
+.settings dl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+}
+.settings select,
+.setting-switch {
+    margin-top: 6px;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
+    min-height: 46px;
+    overflow: hidden;
+}
+.settings select {
+    padding: 8px;
+    font-size: 1rem;
+}
+.settings fieldset {
+    min-inline-size: 0;
+}
+.setting-switch button {
+    flex: 1;
+    text-transform: capitalize;
+    cursor: pointer;
+    min-height: 44px;
+    font-weight: 700;
+}
+.setting-switch button[aria-pressed="true"] {
+    background: var(--action);
+    color: var(--on-action);
+}
+.settings .theme-picker {
+    width: auto;
+    display: flex;
+    gap: 8px;
+    padding: 0 12px;
+    text-transform: capitalize;
+}
+.settings :disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+.settings [role="status"]:empty {
+    display: none;
+}

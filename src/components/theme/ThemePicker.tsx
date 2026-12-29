@@ -44,7 +44,7 @@ const icons = {
     dark: <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />,
 };
 
-export default function ThemePicker() {
+export default function ThemePicker({ showLabel = false }: { showLabel?: boolean }) {
     const theme = useSyncExternalStore(subscribe, currentTheme, (): Theme => "system");
     const next = choices[(choices.indexOf(theme) + 1) % choices.length];
     const label = `Theme: ${theme}. Switch to ${next}`;
@@ -76,6 +76,7 @@ export default function ThemePicker() {
             >
                 {icons[theme]}
             </svg>
+            {showLabel && <span>{theme}</span>}
         </button>
     );
 }

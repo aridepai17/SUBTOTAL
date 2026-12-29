@@ -446,9 +446,9 @@ Work in order. After Phase 12 the whole guest entry path should work. After Phas
 
 Catalogue the 11 originals and define the 375, 455, 851 and 1280px comparison views. Separate the two fixture clocks.
 
-**Where to work** — `docs/design`, `tests/fixtures`
+**Where to work** - `docs/design`, `tests/fixtures`
 
-**Exit test** — Identify an SVG or written requirement for every route and label the inferred states.
+**Exit test** - Identify an SVG or written requirement for every route and label the inferred states.
 
 ### Phase 1
 
@@ -456,9 +456,9 @@ Catalogue the 11 originals and define the 375, 455, 851 and 1280px comparison vi
 
 Create the Next.js TypeScript project with pnpm, Tailwind, lint, typecheck, unit and browser test scripts. Record environment variables without secrets.
 
-**Where to work** — `package.json`, `src/app/layout.tsx`, `.env.example`
+**Where to work** - `package.json`, `src/app/layout.tsx`, `.env.example`
 
-**Exit test** — Run a clean install, production build and smoke test from a fresh checkout.
+**Exit test** - Run a clean install, production build and smoke test from a fresh checkout.
 
 ### Phase 2
 
@@ -466,9 +466,9 @@ Create the Next.js TypeScript project with pnpm, Tailwind, lint, typecheck, unit
 
 Create semantic light and dark variables, font loading, pre-paint theme selection and the receipt mark.
 
-**Where to work** — `src/app/globals.css`, `src/components/theme`
+**Where to work** - `src/app/globals.css`, `src/components/theme`
 
-**Exit test** — Reload both themes and verify no colour flash or clipped hero letters.
+**Exit test** - Reload both themes and verify no colour flash or clipped hero letters.
 
 ### Phase 3
 
@@ -476,9 +476,9 @@ Create semantic light and dark variables, font loading, pre-paint theme selectio
 
 Build the control families in Design. Implement focus return, sheet keyboard handling, pending and Undo states.
 
-**Where to work** — `src/components/ui`
+**Where to work** - `src/components/ui`
 
-**Exit test** — Navigate a nested dialog using only the keyboard and cancel a dirty form.
+**Exit test** - Navigate a nested dialog using only the keyboard and cancel a dirty form.
 
 ### Phase 4
 
@@ -486,9 +486,9 @@ Build the control families in Design. Implement focus return, sheet keyboard han
 
 Define versioned schemas for plans, money, dates, lifecycle and commands. Add both sample datasets.
 
-**Where to work** — `src/domain/schema.ts`, `src/fixtures`
+**Where to work** - `src/domain/schema.ts`, `src/fixtures`
 
-**Exit test** — Reject malformed dates, conflicting price entries and unknown currency codes.
+**Exit test** - Reject malformed dates, conflicting price entries and unknown currency codes.
 
 ### Phase 5
 
@@ -496,9 +496,9 @@ Define versioned schemas for plans, money, dates, lifecycle and commands. Add bo
 
 Implement the date iterator, intervals, price lookup and status selectors with an injectable clock.
 
-**Where to work** — `src/domain/occurrences.ts`
+**Where to work** - `src/domain/occurrences.ts`
 
-**Exit test** — Pass leap-year, month-end, trial, pause and restart cases.
+**Exit test** - Pass leap-year, month-end, trial, pause and restart cases.
 
 ### Phase 6
 
@@ -506,9 +506,9 @@ Implement the date iterator, intervals, price lookup and status selectors with a
 
 Implement elapsed, upcoming, month, range, annual and category selectors. Derive the landing card from these.
 
-**Where to work** — `src/domain/totals.ts`
+**Where to work** - `src/domain/totals.ts`
 
-**Exit test** — Reproduce every expected fixture amount in integer minor units.
+**Exit test** - Reproduce every expected fixture amount in integer minor units.
 
 ### Phase 7
 
@@ -516,9 +516,9 @@ Implement elapsed, upcoming, month, range, annual and category selectors. Derive
 
 Build demo isolation, guest transactions, revision checking and cross-tab invalidation. Include storage failure recovery.
 
-**Where to work** — `src/data/guest.ts`, `src/data/demo.ts`
+**Where to work** - `src/data/guest.ts`, `src/data/demo.ts`
 
-**Exit test** — Two tabs adding and editing different plans lose no data. A stale edit conflicts.
+**Exit test** - Two tabs adding and editing different plans lose no data. A stale edit conflicts.
 
 ### Phase 8
 
@@ -526,9 +526,9 @@ Build demo isolation, guest transactions, revision checking and cross-tab invali
 
 Create the six inner routes, shared shell, guest navigation, compact bottom bar, loading and unavailable states.
 
-**Where to work** — `src/app/app`, `src/components/shell`
+**Where to work** - `src/app/app`, `src/components/shell`
 
-**Exit test** — Check direct URLs, Back, bottom safe area and Settings access as a guest.
+**Exit test** - Check direct URLs, Back, bottom safe area and Settings access as a guest.
 
 ### Phase 9
 
@@ -536,9 +536,9 @@ Create the six inner routes, shared shell, guest navigation, compact bottom bar,
 
 Build C with month navigation, variable week counts, day markers and O2. Use a read-only fixture first.
 
-**Where to work** — `src/components/calendar`
+**Where to work** - `src/components/calendar`
 
-**Exit test** — Navigate December to January, select a four-charge day and add on an empty date.
+**Exit test** - Navigate December to January, select a four-charge day and add on an empty date.
 
 ### Phase 10
 
@@ -546,9 +546,9 @@ Build C with month navigation, variable week counts, day markers and O2. Use a r
 
 Add the split totals, upcoming segment, conversion banners, agenda and all empty states.
 
-**Where to work** — `src/components/calendar/Agenda.tsx`
+**Where to work** - `src/components/calendar/Agenda.tsx`
 
-**Exit test** — Compare six ordered events against the fixture and confirm a blank workspace hides zero summaries.
+**Exit test** - Compare six ordered events against the fixture and confirm a blank workspace hides zero summaries.
 
 ### Phase 11
 
@@ -556,9 +556,9 @@ Add the split totals, upcoming segment, conversion banners, agenda and all empty
 
 Build O1, preset search, custom identity, trial mode, validation, atomic save and guarded Undo.
 
-**Where to work** — `src/components/plans/PlanForm.tsx`
+**Where to work** - `src/components/plans/PlanForm.tsx`
 
-**Exit test** — Add a custom plan, reload, edit it and recover a failed save without losing input.
+**Exit test** - Add a custom plan, reload, edit it and recover a failed save without losing input.
 
 ### Phase 12
 
@@ -566,9 +566,9 @@ Build O1, preset search, custom identity, trial mode, validation, atomic save an
 
 Assemble L with the shared grid, feature cards, backup links, FAQ and CTA variants. Route demo entry through isolated storage.
 
-**Where to work** — `src/app/page.tsx`, `src/components/landing`
+**Where to work** - `src/app/page.tsx`, `src/components/landing`
 
-**Exit test** — Exercise all anchors, both themes and Start my own list with a pre-existing guest record.
+**Exit test** - Exercise all anchors, both themes and Start my own list with a pre-existing guest record.
 
 ### Phase 13
 
@@ -576,9 +576,9 @@ Assemble L with the shared grid, feature cards, backup links, FAQ and CTA varian
 
 Build S with combined filters, sorting, responsive rows and selection. Connect menus to command handlers.
 
-**Where to work** — `src/app/app/subscriptions`
+**Where to work** - `src/app/app/subscriptions`
 
-**Exit test** — Search a category, clear it, select multiple rows and confirm hidden rows remain unchanged.
+**Exit test** - Search a category, clear it, select multiple rows and confirm hidden rows remain unchanged.
 
 ### Phase 14
 
@@ -586,9 +586,9 @@ Build S with combined filters, sorting, responsive rows and selection. Connect m
 
 Implement D, historical payments, price steps, correction preview and rate summaries.
 
-**Where to work** — `src/app/app/subscriptions/[id]`
+**Where to work** - `src/app/app/subscriptions/[id]`
 
-**Exit test** — Verify the Spotify history, scheduled increase and origin-aware return path.
+**Exit test** - Verify the Spotify history, scheduled increase and origin-aware return path.
 
 ### Phase 15
 
@@ -596,9 +596,9 @@ Implement D, historical payments, price steps, correction preview and rate summa
 
 Wire pause, resume, restart, O3, O4, delete and bulk confirmations. Preview exactly which events change.
 
-**Where to work** — `src/domain/lifecycle.ts`, `src/components/plans`
+**Where to work** - `src/domain/lifecycle.ts`, `src/components/plans`
 
-**Exit test** — Cancel on conversion day, restart later and prove the first period remains intact.
+**Exit test** - Cancel on conversion day, restart later and prove the first period remains intact.
 
 ### Phase 16
 
@@ -606,9 +606,9 @@ Wire pause, resume, restart, O3, O4, delete and bulk confirmations. Preview exac
 
 Build P with all local preferences, reminder lead, current count and device export metadata.
 
-**Where to work** — `src/app/app/settings`
+**Where to work** - `src/app/app/settings`
 
-**Exit test** — Change the week start and lead in another tab. Verify the landing text and actual dates.
+**Exit test** - Change the week start and lead in another tab. Verify the landing text and actual dates.
 
 ### Phase 17
 
@@ -616,9 +616,9 @@ Build P with all local preferences, reminder lead, current count and device expo
 
 Implement JSON export, schema migration, O6, deduplication, replace confirmation and clear-list recovery.
 
-**Where to work** — `src/lib/backup`
+**Where to work** - `src/lib/backup`
 
-**Exit test** — Round-trip all history, repeat the import and reject a corrupted file with zero writes.
+**Exit test** - Round-trip all history, repeat the import and reject a corrupted file with zero writes.
 
 ### Phase 18
 
@@ -626,9 +626,9 @@ Implement JSON export, schema migration, O6, deduplication, replace confirmation
 
 Build O5 and the shared event writer used by landing, Calendar and Settings.
 
-**Where to work** — `src/lib/ical`
+**Where to work** - `src/lib/ical`
 
-**Exit test** — Parse the file and inspect an imported event for Feb 28 and Mar 31 with a three-day alert.
+**Exit test** - Parse the file and inspect an imported event for Feb 28 and Mar 31 with a three-day alert.
 
 ### Phase 19
 
@@ -636,9 +636,9 @@ Build O5 and the shared event writer used by landing, Calendar and Settings.
 
 Create versioned tables, constraints, ownership policies and an atomic mutation entry point. Verify migrations on a clean test database.
 
-**Where to work** — `supabase/migrations`, `tests/database`
+**Where to work** - `supabase/migrations`, `tests/database`
 
-**Exit test** — Account B cannot read or alter account A’s plans, prices, schedules or operations.
+**Exit test** - Account B cannot read or alter account A’s plans, prices, schedules or operations.
 
 ### Phase 20
 
@@ -646,9 +646,9 @@ Create versioned tables, constraints, ownership policies and an atomic mutation 
 
 Implement A and A1, email return, Google cancellation, verified session restoration and safe redirects.
 
-**Where to work** — `src/app/sign-in`, `src/app/auth`, `src/lib/supabase`
+**Where to work** - `src/app/sign-in`, `src/app/auth`, `src/lib/supabase`
 
-**Exit test** — Verify both providers in staging. Missing, expired and reused codes grant no session.
+**Exit test** - Verify both providers in staging. Missing, expired and reused codes grant no session.
 
 ### Phase 21
 
@@ -656,9 +656,9 @@ Implement A and A1, email return, Google cancellation, verified session restorat
 
 Connect O7, owner-scoped snapshots, reconciliation and duplicate-safe retries.
 
-**Where to work** — `src/data/account.ts`, `src/components/MergeDialog.tsx`
+**Where to work** - `src/data/account.ts`, `src/components/MergeDialog.tsx`
 
-**Exit test** — Decline once, later merge deliberately and retry after a lost response. Verify a second device.
+**Exit test** - Decline once, later merge deliberately and retry after a lost response. Verify a second device.
 
 ### Phase 22
 
@@ -666,9 +666,9 @@ Connect O7, owner-scoped snapshots, reconciliation and duplicate-safe retries.
 
 Add durable member queue, reconnect replay, revision comparisons and session expiry behavior.
 
-**Where to work** — `src/data/outbox.ts`, `src/data/conflicts.ts`
+**Where to work** - `src/data/outbox.ts`, `src/data/conflicts.ts`
 
-**Exit test** — Simulate two offline edits and a remote deletion. Confirm no silent overwrite or resurrection.
+**Exit test** - Simulate two offline edits and a remote deletion. Confirm no silent overwrite or resurrection.
 
 ### Phase 23
 
@@ -676,9 +676,9 @@ Add durable member queue, reconnect replay, revision comparisons and session exp
 
 Implement I with range controls, accessible stacked bars, category rates, change log and selection-only savings.
 
-**Where to work** — `src/app/app/insights`, `src/components/charts`
+**Where to work** - `src/app/app/insights`, `src/components/charts`
 
-**Exit test** — Verify $245.82 and $282.88, toggle range and check that no plan mutation occurred.
+**Exit test** - Verify $245.82 and $282.88, toggle range and check that no plan mutation occurred.
 
 ### Phase 24
 
@@ -686,9 +686,9 @@ Implement I with range controls, accessible stacked bars, category rates, change
 
 Finish sign-out, purge, clear list, verified deletion and resumable failure handling.
 
-**Where to work** — `src/app/app/settings`, `src/app/api/account`
+**Where to work** - `src/app/app/settings`, `src/app/api/account`
 
-**Exit test** — Run with disposable accounts. Verify browser Back, second tab, retained guest data and unrelated owner.
+**Exit test** - Run with disposable accounts. Verify browser Back, second tab, retained guest data and unrelated owner.
 
 ### Phase 25
 
@@ -696,9 +696,9 @@ Finish sign-out, purge, clear list, verified deletion and resumable failure hand
 
 Apply Movement across all views. Compare to each frame and check keyboard, zoom, reduced motion and phone keyboards.
 
-**Where to work** — `src/components`, `tests/visual`
+**Where to work** - `src/components`, `tests/visual`
 
-**Exit test** — No obscured last row, sideways page scroll, focus loss or clipped text at target widths.
+**Exit test** - No obscured last row, sideways page scroll, focus loss or clipped text at target widths.
 
 ### Phase 26
 
@@ -706,9 +706,9 @@ Apply Movement across all views. Compare to each frame and check keyboard, zoom,
 
 Run the acceptance matrix, configure staging and production callbacks, document backups, migrations and rollback. Prepare a release PR.
 
-**Where to work** — `tests/e2e`, `README.md`, `deployment configuration`
+**Where to work** - `tests/e2e`, `README.md`, `deployment configuration`
 
-**Exit test** — Clean CI and staging walkthrough. Record skipped checks and obtain deployment authorization before publishing.
+**Exit test** - Clean CI and staging walkthrough. Record skipped checks and obtain deployment authorization before publishing.
 
 ## Acceptance
 

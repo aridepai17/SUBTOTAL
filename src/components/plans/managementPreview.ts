@@ -28,7 +28,7 @@ export function managementPreview(w: Workspace, command: Management) {
                     : "";
             return (
                 p.name +
-                " — " +
+                " - " +
                 history +
                 (action === "Resume"
                     ? "Next scheduled charge"

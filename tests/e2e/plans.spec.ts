@@ -52,7 +52,10 @@ test("matching accounts require confirmation before a second save", async ({ pag
     for (const amount of ["8", "9"]) {
         await page.getByRole("button", { name: "Add subscription" }).click();
         await page.getByRole("button", { name: "Netflix" }).click();
-        await page.getByLabel(/Monthly price/).fill(amount);
+        await page
+            .getByRole("dialog")
+            .getByLabel(/Monthly price/)
+            .fill(amount);
         await page.getByText("Save subscription").click();
         if (amount === "9") {
             const confirm = page.getByRole("checkbox", { name: /matching plan/ });

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { fractionDigits, type Currency } from "../../domain/schema";
 import { TextLink } from "../ui/controls";
 import { Screen, rememberPlan } from "./Shell";
@@ -10,7 +11,15 @@ export function money(amount: number, currency: Currency) {
     );
 }
 
-export function Blank({ title, copy }: { title: string; copy: string }) {
+export function Blank({
+    title,
+    copy,
+    children,
+}: {
+    title: string;
+    copy: string;
+    children?: ReactNode;
+}) {
     return (
         <div className="shell-panel shell-empty">
             <svg
@@ -48,6 +57,7 @@ export function Blank({ title, copy }: { title: string; copy: string }) {
             </svg>
             <h2>{title}</h2>
             <p>{copy}</p>
+            {children}
         </div>
     );
 }

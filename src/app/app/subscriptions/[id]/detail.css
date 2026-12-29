@@ -1,7 +1,8 @@
 .plan-detail {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: 24px;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
 .plan-detail :is(header, nav, li) {
@@ -30,7 +31,7 @@
 .plan-stats > div {
     background: var(--surface);
     border: 2px solid var(--line);
-    border-radius: 18px;
+    border-radius: 6px;
     padding: clamp(14px, 3vw, 26px);
 }
 .plan-detail h2,

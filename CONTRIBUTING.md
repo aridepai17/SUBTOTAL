@@ -10,17 +10,18 @@ Use these conventions for every Subtotal contribution, including AI-assisted cha
 - Ground each claim in the supplied diff, files, commit history or verification output. Never invent ticket numbers, business context, test results or author intent.
 - Explain behavior and consequences. Skip line numbers, diff mechanics and filler such as “improves code quality.”
 - Flag unrelated changes and offer separate commit messages. A feature and its matching tests or documentation can form one logical change.
+- Use a plain hyphen instead of an em dash in product copy, documentation and commit or PR prose.
 - Wrap commit prose at approximately 72 characters. Keep paths and commands intact. Use plain text in commits and Markdown for PR descriptions.
 
 ## Prompt 1 · Descriptive multiline commit message
 
 Act as a staff software engineer reviewing one logical change. Inspect the staged diff or the supplied file changes. Return a copy-ready commit message with a short subject, a blank line and a structured body. If unrelated changes are bundled, flag them and suggest a split first.
 
-**Subject limit** — 50 characters including the prefix.
+**Subject limit** - 50 characters including the prefix.
 
-**Allowed types** — feat, fix, refactor, perf, docs, test, style, build, chore, revert.
+**Allowed types** - feat, fix, refactor, perf, docs, test, style, build, chore, revert.
 
-**Scope** — the file, module or function most central to the change.
+**Scope** - the file, module or function most central to the change.
 
 ### Output template
 
@@ -42,10 +43,10 @@ Notes
 
 ### How to write the body
 
-- **What changed** — Name relevant functions, variables, conditions or data structures. State what was added, removed or modified.
-- **Why** — Explain an evident failure or requirement. If motivation is unclear, use “Reason not evident from diff — [one-sentence hypothesis], confirm with author.” Keep the hypothesis explicitly tentative.
-- **Impact** — Identify affected users, callers, tests, interfaces and configuration. Mention changes to runtime cost, external requests, input handling or permissions when supported by evidence.
-- **Notes** — Include only meaningful follow-ups or details a future reader would otherwise have to reconstruct.
+- **What changed** - Name relevant functions, variables, conditions or data structures. State what was added, removed or modified.
+- **Why** - Explain an evident failure or requirement. If motivation is unclear, use “Reason not evident from diff - [one-sentence hypothesis], confirm with author.” Keep the hypothesis explicitly tentative.
+- **Impact** - Identify affected users, callers, tests, interfaces and configuration. Mention changes to runtime cost, external requests, input handling or permissions when supported by evidence.
+- **Notes** - Include only meaningful follow-ups or details a future reader would otherwise have to reconstruct.
 
 Omit sections that do not apply. A typo, import reorder or formatting-only change may need only a subject or one to two lines of explanation.
 
@@ -62,11 +63,11 @@ git diff --cached -- . ':(exclude)*.svg'
 
 Act as a staff software engineer reviewing the complete branch. Use the branch diff, changed-file list, commit log and supplied verification evidence. Produce a title and a GitHub or GitLab description that a reviewer can understand before opening individual files.
 
-**Title limit** — 72 characters including the prefix.
+**Title limit** - 72 characters including the prefix.
 
-**Allowed types** — feat, fix, refactor, perf, docs, test, build, ci, chore, revert.
+**Allowed types** - feat, fix, refactor, perf, docs, test, build, ci, chore, revert.
 
-**Scope** — the primary module or package when identifiable.
+**Scope** - the primary module or package when identifiable.
 
 If evidence is incomplete, say “not evident from diff” where relevant. Ask a clarifying question only when uncertainty materially affects the title or risk assessment. Flag unrelated concerns and recommend whether to split them.
 
@@ -90,7 +91,7 @@ Return the title separately from the Markdown description.
 
 ## Files Changed
 
-- `<area/path>` — <Explain the role of this file or closely related cluster.>
+- `<area/path>` - <Explain the role of this file or closely related cluster.>
 
 ## Technical Details
 

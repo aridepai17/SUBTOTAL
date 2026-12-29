@@ -4,15 +4,15 @@ import { displayDate } from "../../../domain/preferences";
 import { Suspense, useEffect, useState, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Screen } from "../../../components/shell/Shell";
-import { money } from "../../../components/shell/Views";
+import { Screen, WorkspaceAddButton } from "../../../components/shell/Shell";
+import { Blank, money } from "../../../components/shell/Views";
 import { useWorkspace } from "../../../components/shell/Workspace";
 import { forecastOn } from "../../../domain/forecasts";
 import { chips, defaults, subscriptions } from "../../../domain/subscriptions";
 import { eligible, type Management } from "../../../domain/manage";
 import { useRepository } from "../../../components/shell/Workspace";
 import { Menu, Confirm } from "../../../components/ui/overlays";
-import { Button } from "../../../components/ui/controls";
+import { Button, TextLink } from "../../../components/ui/controls";
 import { LifecycleDialog, lifecycleAction } from "../../../components/plans/Lifecycle";
 import { managementPreview } from "../../../components/plans/managementPreview";
 import "./list.css";
@@ -131,40 +131,34 @@ function List() {
     return (
         <Screen title="Subscriptions" restoreRow>
             <div className="sub-list">
-                <div className="sub-summary">
-                    <div>
-                        <strong>All active paid plans</strong>
-                        <p>Trials excluded · Totals include filtered plans</p>
-                    </div>
-                    <div>
-                        <b>{amount(summary.monthly)}</b> / month
-                    </div>
-                    <div>
-                        <b>{amount(summary.annual)}</b> / year
-                    </div>
-                    <Button
-                        onClick={() =>
-                            document
-                                .querySelector<HTMLButtonElement>(".shell-add")
-                                ?.click()
-                        }
-                    >
-                        + Add plan
-                    </Button>
-                </div>
-                <p role="status">
+                <p
+                    className={notice || chosen.length ? undefined : "sr-only"}
+                    role="status"
+                >
                     {notice} {chosen.length} selected
                 </p>
                 {!w.plans.length ? (
-                    <div className="shell-panel p-6">
-                        <h2 className="text-xl font-bold">No subscriptions yet</h2>
-                        <p>Use Add plan to track your first renewal.</p>
-                        <Link href="/app/settings#import" className="underline">
-                            Import backup
-                        </Link>
-                    </div>
+                    <Blank
+                        title="No subscriptions yet"
+                        copy="Add a subscription to track your first renewal."
+                    >
+                        <WorkspaceAddButton>Add your first plan</WorkspaceAddButton>
+                        <TextLink href="/app/settings#import">Import backup</TextLink>
+                    </Blank>
                 ) : (
                     <>
+                        <div className="sub-summary">
+                            <div>
+                                <strong>All active paid plans</strong>
+                                <p>Trials excluded · Totals include filtered plans</p>
+                            </div>
+                            <div>
+                                <b>{amount(summary.monthly)}</b> / month
+                            </div>
+                            <div>
+                                <b>{amount(summary.annual)}</b> / year
+                            </div>
+                        </div>
                         <div className="sub-tools">
                             <label>
                                 Search
@@ -199,9 +193,7 @@ function List() {
                                     onChange={(e) => update({ sort: e.target.value })}
                                 >
                                     <option>Next charge</option>
-                                    <option value="Monthly price">
-                                        Price per month · highest first
-                                    </option>
+                                    <option value="Monthly price">Monthly cost</option>
                                     <option>Name</option>
                                 </select>
                             </label>
@@ -336,7 +328,7 @@ function List() {
                                                     <span>{p.category}</span>
                                                     <span>{cycle}</span>
                                                     <span>
-                                                        {date ? showDate(date) : "—"}
+                                                        {date ? showDate(date) : "-"}
                                                     </span>
                                                     <strong
                                                         className={

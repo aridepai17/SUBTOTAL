@@ -21,6 +21,7 @@ db=(psql -X -v ON_ERROR_STOP=1 -h "$tmp" -p 5419 -U postgres -d postgres)
 for migration in supabase/migrations/*.sql; do
     "${db[@]}" -1 -f "$migration"
 done
+"${db[@]}" -f tests/database/exit.sql
 "${db[@]}" -f tests/database/batch.sql
 "${db[@]}" -f tests/database/ownership.sql
 "${db[@]}" -f tests/database/websites.sql

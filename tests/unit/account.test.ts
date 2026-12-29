@@ -67,6 +67,24 @@ it("expands selected plans into consecutive operations and rejects stale selecti
     expect(() => expand({ ...w, revision: w.revision + 1 }, c)).toThrow(RevisionConflict);
 });
 
+it("retains all similar matches and refuses an ambiguous replacement", () => {
+    const first = { ...target, originId: uuid(), notes: "first" };
+    const second = { ...target, id: uuid(), originId: uuid(), paymentNickname: "second" };
+    const ambiguous = { ...saved, plans: [first, second] };
+    expect(matches(local, ambiguous)[0].candidates).toEqual([first, second]);
+    expect(matches(local, ambiguous)[0].match).toBeUndefined();
+    expect(() => reconcile(local, ambiguous, { [source.id]: "local" })).toThrow(
+        /Several/,
+    );
+    expect(reconcile(local, ambiguous, { [source.id]: "account" })).toEqual([]);
+    const imported = reconcile(local, ambiguous, { [source.id]: "both" }).reduce(
+        project,
+        ambiguous,
+    );
+    expect(imported.plans.slice(0, 2)).toEqual(ambiguous.plans);
+    expect(imported.plans).toHaveLength(3);
+});
+
 it("replays the original expanded batch after both responses are lost and polling advances", async () => {
     const w = reconcile(local, saved, { [source.id]: "both" }).reduce(project, saved);
     const c: Command = {

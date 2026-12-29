@@ -325,6 +325,7 @@ test("defer and decline, import once after a lost response and sync another brow
     context,
     browser,
 }) => {
+    test.setTimeout(60000);
     await page.goto("/app/subscriptions");
     await page.getByRole("button", { name: "Add subscription" }).click();
     await page.getByLabel("Service", { exact: true }).fill("Cloud");
@@ -372,6 +373,30 @@ test("defer and decline, import once after a lost response and sync another brow
         await page.getByText("Add them to my account").click();
         await expect(dialog).toBeHidden();
         expect(writes).toBe(2);
+
+        // Simulate two similar records added on another device with no exact origin.
+        const first = {
+            ...cloud!.plans[0],
+            originId: crypto.randomUUID(),
+            notes: "Personal account",
+        };
+        const secondPlan = {
+            ...first,
+            id: crypto.randomUUID(),
+            originId: crypto.randomUUID(),
+            notes: "Family account",
+        };
+        cloud = { ...cloud!, revision: cloud!.revision + 1, plans: [first, secondPlan] };
+        await page.getByText("Review browser list").click();
+        await expect(dialog).toContainText("Several similar subscriptions");
+        await expect(dialog).toContainText("Personal account");
+        await expect(dialog).toContainText("Family account");
+        await expect(dialog.getByText("Use browser version")).toHaveCount(0);
+        await dialog.getByRole("radio", { name: "Keep both", exact: true }).check();
+        await dialog.getByText("Add them to my account").click();
+        await expect(dialog).toBeHidden();
+        expect(cloud.plans).toHaveLength(3);
+        expect(cloud.plans.slice(0, 2)).toEqual([first, secondPlan]);
     } finally {
         await other.close();
     }

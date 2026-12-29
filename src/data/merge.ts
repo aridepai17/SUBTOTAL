@@ -2,12 +2,17 @@ import { matchesPlan } from "../domain/plan-editor";
 import type { Workspace, Command } from "../domain/schema";
 export type Choices = Record<string, "account" | "local" | "both">;
 export function matches(local: Workspace, cloud: Workspace) {
-    return local.plans.map((plan) => ({
-        plan,
-        match:
-            cloud.plans.find((p) => p.originId === plan.originId) ??
-            cloud.plans.find((p) => matchesPlan(p, plan)),
-    }));
+    return local.plans.map((plan) => {
+        const exact = cloud.plans.find((p) => p.originId === plan.originId);
+        const candidates = exact
+            ? [exact]
+            : cloud.plans.filter((p) => matchesPlan(p, plan));
+        return {
+            plan,
+            candidates,
+            match: candidates.length === 1 ? candidates[0] : undefined,
+        };
+    });
 }
 export function reconcile(
     local: Workspace,
@@ -20,10 +25,15 @@ export function reconcile(
         throw Error("The lists use different currencies. Amounts cannot be converted.");
     const writes: Command[] = [];
     const replaced = new Set<string>();
-    for (const { plan, match } of matches(local, cloud)) {
+    for (const { plan, match, candidates } of matches(local, cloud)) {
         const choice = choices[plan.id];
-        if (match && !choice) throw Error("Choose how to handle every match.");
-        if (match && choice === "account") continue;
+        if (candidates.length > 1 && choice === "local")
+            throw Error(
+                "Several account subscriptions match. Keep both or keep the account versions.",
+            );
+        if (candidates.length && !choice)
+            throw Error("Choose how to handle every match.");
+        if (candidates.length && choice === "account") continue;
         const target = choice === "local" ? match : undefined;
         if (target && replaced.has(target.id))
             throw Error(

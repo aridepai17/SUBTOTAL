@@ -92,28 +92,43 @@ export function MergeDialog({
                             .
                         </p>
                     )}
-                    {matches(local, original).map(({ plan, match }) => (
+                    {matches(local, original).map(({ plan, match, candidates }) => (
                         <div key={plan.id}>
                             <strong>{plan.name}</strong> ·{" "}
                             {money(plan.prices.at(-1)!.amountMinor, local.currency)} ·{" "}
                             {plan.schedules.at(-1)?.cycle} ·{" "}
                             {plan.schedules.at(-1)?.anchor}
-                            {match && (
+                            {candidates.length > 0 && (
                                 <fieldset disabled={busy || retry}>
                                     <legend>
-                                        {match.originId === plan.originId
+                                        {match?.originId === plan.originId
                                             ? "Same origin"
-                                            : "Similar subscription"}{" "}
-                                        · {match.name} in your account ·{" "}
-                                        {money(
-                                            match.prices.at(-1)!.amountMinor,
-                                            original.currency,
-                                        )}{" "}
-                                        · {match.schedules.at(-1)?.cycle} ·{" "}
-                                        {match.schedules.at(-1)?.anchor}
+                                            : candidates.length > 1
+                                              ? "Several similar subscriptions — keep both to import without replacing any"
+                                              : "Similar subscription"}
                                     </legend>
-                                    {(["local", "account", "both"] as const).map(
-                                        (value, i) => (
+                                    {candidates.map((candidate) => (
+                                        <p key={candidate.id} className="break-words">
+                                            {candidate.name} in your account ·{" "}
+                                            {money(
+                                                candidate.prices.at(-1)!.amountMinor,
+                                                original.currency,
+                                            )}{" "}
+                                            · {candidate.schedules.at(-1)?.cycle} ·{" "}
+                                            {candidate.schedules.at(-1)?.anchor}
+                                            {candidate.paymentNickname && (
+                                                <> · {candidate.paymentNickname}</>
+                                            )}
+                                            {candidate.notes && <> · {candidate.notes}</>}
+                                        </p>
+                                    ))}
+                                    {(["local", "account", "both"] as const)
+                                        .filter(
+                                            (value) =>
+                                                value !== "local" ||
+                                                candidates.length === 1,
+                                        )
+                                        .map((value) => (
                                             <label
                                                 className="flex min-h-11 items-center gap-2"
                                                 key={value}
@@ -129,16 +144,15 @@ export function MergeDialog({
                                                         })
                                                     }
                                                 />
-                                                {
-                                                    [
-                                                        "Use browser version",
-                                                        "Use account version",
-                                                        "Keep both",
-                                                    ][i]
-                                                }
+                                                {value === "local"
+                                                    ? "Use browser version"
+                                                    : value === "account"
+                                                      ? candidates.length > 1
+                                                          ? "Keep account versions"
+                                                          : "Use account version"
+                                                      : "Keep both"}
                                             </label>
-                                        ),
-                                    )}
+                                        ))}
                                 </fieldset>
                             )}
                         </div>

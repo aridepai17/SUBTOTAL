@@ -616,3 +616,30 @@ test("Settings counts and exports paused plans and locks currency", async ({ pag
         file.exportedAt,
     );
 });
+
+test("calendar dates follow all saved guest formats", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-27T12:00:00Z"));
+    const w = await openGuest(page);
+    const trial = demo.workspace.plans.find((p) => p.name === "Duolingo Max")!;
+    await save(page, put(w, trial.name, { ...trial, workspaceId: w.id }));
+    for (const [format, date, compact] of [
+        ["iso", "2027-01-02", "01-02"],
+        ["day-first", "02/01/2027", "02/01"],
+        ["month-first", "01/02/2027", "01/02"],
+    ]) {
+        await page.goto("/app/settings");
+        await page.getByLabel("Date format").selectOption(format);
+        await expect(page.getByText("Saved in this browser.")).toBeVisible();
+        await page.goto("/app?month=2027-01");
+        await expect(page.locator(".trial-banner")).toContainText("from " + date);
+        const row = page.locator(".agenda-date").first();
+        await expect(row).toHaveText(compact);
+        await expect(row).toHaveAccessibleName("Show Duolingo Max on " + date);
+        const cell = page.locator("#date-2027-01-02");
+        await expect(cell).toHaveAccessibleName(new RegExp("^" + date + ","));
+        await cell.click();
+        await expect(page.getByRole("dialog").getByRole("heading")).toHaveText(date);
+        await page.keyboard.press("Escape");
+        await expect(cell).toBeFocused();
+    }
+});

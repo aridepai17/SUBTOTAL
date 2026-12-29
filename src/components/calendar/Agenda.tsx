@@ -21,6 +21,10 @@ const format = (date: string, w: Workspace) =>
     w.context.kind === "demo"
         ? short.format(new Date(date))
         : compactDate(date, w.preferences.dateFormat);
+const fullDate = (date: string, w: Workspace) =>
+    w.context.kind === "demo"
+        ? long.format(new Date(date))
+        : displayDate(date, w.preferences.dateFormat);
 function detail(row: Occurrence, sample: boolean) {
     return "/app/subscriptions/" + row.planId + (sample ? "?sample=1" : "");
 }
@@ -33,12 +37,13 @@ function remember(row: Occurrence) {
 export function TrialBanner({
     trials,
     today,
-    sample,
+    workspace,
 }: {
     trials: Occurrence[];
     today: string;
-    sample: boolean;
+    workspace: Workspace;
 }) {
+    const sample = workspace.context.kind === "demo";
     const [expanded, setExpanded] = useState(false);
     if (!trials.length) return null;
     return (
@@ -54,7 +59,7 @@ export function TrialBanner({
                             </strong>
                             <br />
                             {money(row.amountMinor, row.currency)} {row.cycle} from{" "}
-                            {long.format(new Date(row.date))}
+                            {fullDate(row.date, workspace)}
                         </span>
                         <Link
                             href={detail(row, sample)}
@@ -191,11 +196,7 @@ export function Agenda({
                     </h3>
                     {next ? (
                         <button onClick={() => jump(next)}>
-                            Next charge ·{" "}
-                            {sample
-                                ? long.format(new Date(next))
-                                : displayDate(next, w.preferences.dateFormat)}{" "}
-                            →
+                            Next charge · {fullDate(next, w)} →
                         </button>
                     ) : (
                         <p>No later charges scheduled.</p>
@@ -213,10 +214,7 @@ export function Agenda({
                         <button
                             className="agenda-date"
                             aria-label={
-                                "Show " +
-                                row.name +
-                                " on " +
-                                long.format(new Date(row.date))
+                                "Show " + row.name + " on " + fullDate(row.date, w)
                             }
                             onClick={() => jump(row.date)}
                         >

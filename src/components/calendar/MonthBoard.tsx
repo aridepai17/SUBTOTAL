@@ -1,6 +1,7 @@
 import { shift, validMonth, type calendarMonth } from "./month";
 import type { Workspace } from "../../domain/schema";
 import { money } from "../shell/Views";
+import { displayDate } from "../../domain/preferences";
 import "./calendar.css";
 const full = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
 const label = new Intl.DateTimeFormat("en-US", {
@@ -70,7 +71,10 @@ export function MonthBoard({
                 {grid.cells.map((c, i) => {
                     if (!c) return <span className="cal-pad" key={i} />;
                     const count = c.charges.length;
-                    const text = full.format(new Date(c.date));
+                    const text =
+                        workspace.context.kind === "demo"
+                            ? full.format(new Date(c.date))
+                            : displayDate(c.date, workspace.preferences.dateFormat);
                     const when =
                         c.date < today
                             ? "Elapsed"

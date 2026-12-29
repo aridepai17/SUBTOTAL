@@ -58,7 +58,7 @@ const questions = [
     ],
     [
         "Will I get reminders?",
-        "Calendar-file alerts are planned. There are no email or push reminders. Cancel trials directly with the provider.",
+        "Use Add to calendar and import the downloaded file. Your calendar app controls alerts. There are no email or push reminders. Cancel trials directly with the provider.",
     ],
     [
         "What happens when prices change?",

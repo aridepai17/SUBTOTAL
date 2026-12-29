@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { CalendarExport } from "../calendar/CalendarExport";
 import { MonthBoard } from "../calendar/MonthBoard";
 import { calendarMonth, shift, validMonth } from "../calendar/month";
 import { demo } from "../../fixtures/samples";
@@ -19,9 +20,7 @@ import "./landing.css";
 const { today } = demo;
 export function Preview({ workspace: custom }: { workspace?: Workspace }) {
     const [prefs, setPrefs] = useState<Preferences>(demo.workspace.preferences);
-    useEffect(() => {
-        if (!custom) return observePreferences(setPrefs);
-    }, [custom]);
+    useEffect(() => observePreferences(setPrefs), []);
     const workspace = custom ?? { ...demo.workspace, preferences: prefs };
     const [month, setMonth] = useState(today.slice(0, 7));
     const [cursor, setCursor] = useState(today);
@@ -179,6 +178,13 @@ export function Preview({ workspace: custom }: { workspace?: Workspace }) {
                             the schedule.
                         </details>
                     )}
+                    <div className="ical-entry">
+                        <CalendarExport
+                            workspace={workspace}
+                            today={today}
+                            lead={prefs.alertDays}
+                        />
+                    </div>
                 </section>
             </div>
         </div>

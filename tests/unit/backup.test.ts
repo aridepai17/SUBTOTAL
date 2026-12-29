@@ -103,3 +103,12 @@ it("rejects malformed files, invalid histories and injected ownership", () => {
         expect(() => decode({ ...file, ...invalid })).toThrow();
     }
 });
+
+it("exports account history without owner or workspace identifiers", () => {
+    const account = backup(
+        { ...source, context: { kind: "account", ownerId: crypto.randomUUID() } },
+        at,
+    );
+    expect(account).toEqual(file);
+    expect(decode(account).plans).toHaveLength(source.plans.length);
+});

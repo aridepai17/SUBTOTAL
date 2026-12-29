@@ -19,8 +19,8 @@ export function portable(p: Plan) {
 }
 type RecordData = ReturnType<typeof portable>;
 export function backup(w: Workspace, exportedAt: string) {
-    if (w.context.kind !== "guest")
-        throw Error("Only guest workspaces can be exported here.");
+    if (w.context.kind === "demo")
+        throw Error("Sample workspaces cannot be exported here.");
     return {
         schemaVersion: 2 as const,
         exportedAt,

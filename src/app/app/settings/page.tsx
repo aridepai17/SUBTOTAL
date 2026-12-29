@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useSyncExternalStore } from "react";
+import { CalendarExport } from "../../../components/calendar/CalendarExport";
 import { Screen } from "../../../components/shell/Shell";
 import { useWorkspace } from "../../../components/shell/Workspace";
 import { Button, TextLink } from "../../../components/ui/controls";
@@ -182,9 +183,14 @@ export default function Settings() {
                         <p>No reminder date to preview.</p>
                     )}
                     <p>
-                        Calendar file export is coming soon. Changes will require a fresh
-                        export. Subtotal sends no email or push alerts.
+                        Export again after schedule changes. Your calendar app controls
+                        alerts. Subtotal sends no email or push alerts.
                     </p>
+                    <CalendarExport
+                        workspace={workspace}
+                        today={today}
+                        disabled={!!pending}
+                    />
                 </section>
                 <p role="status">{notice}</p>
                 <section className="shell-panel" id="export">

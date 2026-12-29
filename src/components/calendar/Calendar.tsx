@@ -1,4 +1,5 @@
 "use client";
+import { CalendarExport } from "./CalendarExport";
 import { AddDialog } from "./AddDialog";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Agenda, AgendaSummary, TrialBanner } from "./Agenda";
@@ -156,6 +157,11 @@ export default function Calendar() {
                     selected={selected}
                 />
             </div>
+            <CalendarExport
+                workspace={workspace}
+                today={today}
+                lead={guest.workspace.preferences.alertDays}
+            />
             <AddDialog
                 open={!!day}
                 onOpenChange={(open) => {

@@ -75,6 +75,15 @@ export const command = z
                 .refine((ids) => new Set(ids).size === ids.length),
         }),
         z.strictObject({ ...envelope, type: z.literal("deletePlan"), planId: id }),
+        z.strictObject({
+            ...envelope,
+            type: z.literal("restoreGuest"),
+            currency,
+            preferences,
+            trackingStart: billingDate,
+            timeZone: workspace.shape.timeZone,
+            plans: z.array(plan),
+        }),
         z.strictObject({ ...envelope, type: z.literal("setPreferences"), preferences }),
         z.strictObject({ ...envelope, type: z.literal("setCurrency"), currency }),
     ])

@@ -14,6 +14,7 @@ const user = {
     user_metadata: {},
     created_at: "2026-01-01T00:00:00Z",
 };
+let deletions = 0;
 let challenge = "",
     sent = "",
     cloudError = false,
@@ -69,6 +70,20 @@ const server = createServer(async (req, res) => {
             token_type: "bearer",
         });
     }
+    if (req.headers.apikey === "sb_secret_disposable_fixture") {
+        if (url.pathname === "/auth/v1/admin/users/" + user.id && req.method === "GET")
+            return reply(user);
+        if (url.pathname === "/rest/v1/rpc/subtotal_begin_exit")
+            return reply(data.actor === user.id && data.expected === cloud?.revision);
+        if (
+            url.pathname === "/auth/v1/admin/users/" + user.id &&
+            req.method === "DELETE"
+        ) {
+            if (++deletions === 1) return reply({ message: "retry" }, 400);
+            cloud = null;
+            return reply(user);
+        }
+    }
     if (req.headers.authorization === "Bearer fixture-access") {
         if (url.pathname === "/auth/v1/user") {
             verificationRequests++;
@@ -82,7 +97,9 @@ const server = createServer(async (req, res) => {
         }
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (url.pathname === "/rest/v1/rpc/subtotal_snapshot")
-            return cloudError ? reply({ message: "offline" }, 400) : reply(cloud);
+            return cloudError
+                ? reply({ message: "offline" }, 400)
+                : reply(deletions && cloud ? { ...cloud, deletionPending: true } : cloud);
         if (url.pathname === "/rest/v1/rpc/subtotal_open") {
             cloud ??= {
                 schemaVersion: 1,
@@ -122,6 +139,7 @@ test.afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 test.beforeEach(() => {
+    deletions = 0;
     cloud = null;
     receipts.clear();
     sent = challenge = "";
@@ -844,4 +862,109 @@ test("a stale offline plan editor can reopen at the queued revision", async ({
     await context.setOffline(false);
     await expect.poll(() => cloud?.plans[0]?.name).toBe("Second edit");
     expect(cloud!.revision).toBe(initial.revision + 2);
+});
+
+test("account exit rejects stale verification and retries provider cleanup", async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(60000);
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await page.getByRole("button", { name: "Delete account", exact: true }).click();
+    const confirm = page.getByRole("button", { name: "Permanently delete account" });
+    await expect(confirm).toBeDisabled();
+    const cookies = await context.cookies();
+    await context.clearCookies({ name: "subtotal-recent" });
+    await page.getByLabel("Type DELETE").fill("DELETE");
+    await confirm.click();
+    await expect(page.getByText(/Sign out, then sign back/)).toBeVisible();
+    expect(deletions).toBe(0);
+    await context.addCookies(cookies.filter((c) => c.name === "subtotal-recent"));
+    await confirm.click();
+    await expect(page.getByText(/Deletion pending/)).toBeVisible();
+    expect(deletions).toBe(1);
+    expect(cloud).toBeTruthy();
+    await page.reload();
+    await expect(page.getByText(/Account deletion is pending/)).toBeVisible();
+    await page.getByRole("button", { name: "Resume deletion" }).click();
+    await page.getByLabel("Type DELETE").fill("DELETE");
+    await page.getByRole("button", { name: "Retry deletion" }).click();
+    await expect(page).toHaveURL("http://127.0.0.1:3100/");
+    expect(deletions).toBe(2);
+    expect(cloud).toBeNull();
+    expect(await (await page.request.get("/auth/session")).json()).toEqual({
+        state: "guest",
+    });
+});
+
+test("account exit keeps guest history across clear, sign-out, Back and a second tab", async ({
+    page,
+    context,
+}) => {
+    test.setTimeout(60000);
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Service", { exact: true }).fill("Music");
+    await page.getByText("Continue with custom service").click();
+    await page.getByLabel(/Monthly price/).fill("2.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByRole("link", { name: /Music/ })).toBeVisible();
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await page.getByText("Add them to my account").click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    const prefs = cloud!.preferences;
+    const download = page.waitForEvent("download");
+    await page.getByText("Export account JSON").click();
+    await download;
+    await page.getByRole("button", { name: "Clear list", exact: true }).click();
+    await page.getByText("Confirm clear").click();
+    await expect(page.getByText("Account list cleared.")).toBeVisible();
+    expect(cloud!.plans).toEqual([]);
+    expect(cloud!.preferences).toEqual(prefs);
+    const peer = await context.newPage();
+    await peer.goto("/app/settings");
+    await expect(peer.getByText("Account data", { exact: true })).toBeVisible();
+    await page.goto("/app/subscriptions");
+    await page.goto("/app/settings");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("http://127.0.0.1:3100/");
+    await expect(peer.getByText("Guest workspace", { exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("link", { name: /Music/ })).toBeVisible();
+    await expect(page.getByText(/Signed in ·/)).toHaveCount(0);
+    expect(
+        await page.evaluate(() =>
+            Object.keys(localStorage).filter(
+                (k) =>
+                    k.startsWith("subtotal.lastExport.") ||
+                    k.startsWith("subtotal-import:"),
+            ),
+        ),
+    ).toEqual([]);
+});
+
+test("account exit protects edits queued after discard confirmation opens", async ({
+    page,
+    context,
+}) => {
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const date = page.getByLabel("Date format");
+    await expect(date).toHaveValue("iso");
+    await context.setOffline(true);
+    await expect(page.getByText(/Your drafts are kept/)).toBeVisible();
+    await date.selectOption("day-first");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByText(/Sync or resolve/)).toBeVisible();
+    await page.getByText("Discard pending edits").click();
+    await page.getByLabel("Reminder lead").selectOption("7");
+    await expect(page.getByText(/2 pending changes/)).toBeVisible();
+    await page.getByText("Confirm discard").click();
+    await expect(page.getByText(/Could not discard/)).toBeVisible();
+    await page.getByText("Discard pending edits").click();
+    await page.getByText("Confirm discard").click();
+    await expect(date).toHaveValue("iso");
+    await expect(page.getByText(/2 pending changes/)).toHaveCount(0);
 });

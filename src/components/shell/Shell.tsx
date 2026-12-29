@@ -5,7 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HeaderAdd } from "../plans/HeaderAdd";
 import { PlanNotices } from "../plans/PlanNotices";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import {
+    createContext,
+    useContext,
+    useState,
+    useRef,
+    useEffect,
+    type ReactNode,
+} from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import ThemePicker from "../theme/ThemePicker";
 import ReceiptMark from "../ReceiptMark";
@@ -28,6 +35,14 @@ const tabs = [
         "M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zm6 6h4v4h-4zm-8 6h4v4H6z",
     ],
 ];
+const OpenAdd = createContext<((trigger: HTMLButtonElement) => void) | null>(null);
+
+export function WorkspaceAddButton({ children }: { children: ReactNode }) {
+    const open = useContext(OpenAdd);
+    if (!open) throw Error("WorkspaceAddButton requires Shell");
+    return <Button onClick={(event) => open(event.currentTarget)}>{children}</Button>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
     const member = !!useIdentity().owner;
     const path = usePathname();
@@ -45,6 +60,11 @@ export function Shell({ children }: { children: ReactNode }) {
         previous.current = path;
     }, [path]);
     const [open, setOpen] = useState(false);
+    const addOrigin = useRef<HTMLButtonElement | null>(null);
+    function openFrom(trigger: HTMLButtonElement) {
+        addOrigin.current = trigger;
+        setOpen(true);
+    }
     return (
         <PlanNotices>
             <div className="workspace">
@@ -103,7 +123,17 @@ export function Shell({ children }: { children: ReactNode }) {
                                 </Dialog.Trigger>
                                 <Dialog.Portal>
                                     <Dialog.Overlay className="ui-shade" />
-                                    <Dialog.Content className="ui-modal ui-editor cal-detail gap-4 p-6">
+                                    <Dialog.Content
+                                        className="ui-modal ui-editor cal-detail gap-4 p-6"
+                                        onCloseAutoFocus={(event) => {
+                                            const origin = addOrigin.current;
+                                            addOrigin.current = null;
+                                            if (origin?.isConnected) {
+                                                event.preventDefault();
+                                                origin.focus();
+                                            }
+                                        }}
+                                    >
                                         <Dialog.Title>Add subscription</Dialog.Title>
                                         <Dialog.Description>
                                             {member
@@ -123,7 +153,9 @@ export function Shell({ children }: { children: ReactNode }) {
                     </div>
                 </header>
                 <AccountNotice />
-                <main className="shell-width shell-main">{children}</main>
+                <OpenAdd.Provider value={openFrom}>
+                    <main className="shell-width shell-main">{children}</main>
+                </OpenAdd.Provider>
             </div>
         </PlanNotices>
     );

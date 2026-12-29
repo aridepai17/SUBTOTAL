@@ -1,7 +1,7 @@
 .sub-list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    gap: 16px;
     min-width: 0;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
@@ -20,11 +20,10 @@
 }
 .sub-summary {
     border: 2px solid var(--line);
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--brand);
     color: black;
-    padding: 22px;
-    box-shadow: var(--hard-shadow);
+    padding: 24px;
     justify-content: space-between;
 }
 .sub-summary b {
@@ -37,11 +36,6 @@
 .sub-list [role="status"] {
     font-size: 14px;
     font-weight: 600;
-}
-.sub-summary button {
-    background: black;
-    color: white;
-    border-color: black;
 }
 .sub-tools {
     align-items: end;
@@ -218,10 +212,15 @@
 }
 @media (max-width: 600px) {
     .sub-summary {
-        padding: 14px;
+        padding: 16px;
     }
-    .sub-summary > div:first-child,
+    .sub-summary > div:first-child {
+        flex-basis: 100%;
+    }
     .sub-tools label {
+        flex: 1 1 calc(50% - 6px);
+    }
+    .sub-tools label:first-child {
         flex-basis: 100%;
     }
     .sub-chips {
@@ -237,5 +236,11 @@
     .sub-grid > strong:first-child {
         font-size: 14px;
         gap: 4px;
+    }
+}
+
+@media (max-width: 374px) {
+    .sub-tools label {
+        flex-basis: 100%;
     }
 }

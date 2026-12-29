@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { money, Blank } from "../shell/Views";
-import { Button } from "../ui/controls";
+import { WorkspaceAddButton } from "../shell/Shell";
 import { displayDate } from "../../domain/preferences";
 import { selectedSavings } from "../../domain/forecasts";
 import { insights } from "../../domain/insights";
@@ -157,15 +157,7 @@ export function InsightsPanel({
         .rows.reduce((s, r) => s + (r.date >= today ? r.amountMinor : 0), 0);
     const demo = w.context.kind === "demo";
     const empty = !w.plans.length;
-    const add = (
-        <Button
-            onClick={() =>
-                document.querySelector<HTMLButtonElement>(".shell-add")?.click()
-            }
-        >
-            Add subscription
-        </Button>
-    );
+    const add = <WorkspaceAddButton>Add subscription</WorkspaceAddButton>;
     if (empty)
         return (
             <div className="in-empty">
@@ -174,7 +166,7 @@ export function InsightsPanel({
                     copy="Add a subscription to start tracking costs. Your trend appears once two months have charges."
                 />
                 <div>
-                    {add}
+                    {!demo && add}
                     <Link href="/demo" className="font-bold underline">
                         Explore the demo
                     </Link>

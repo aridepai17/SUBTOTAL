@@ -25,6 +25,7 @@ for migration in supabase/migrations/*.sql; do
     "${db[@]}" -1 -f "$migration"
 done
 "${db[@]}" -f tests/database/reminders.sql
+"${db[@]}" -f tests/database/resend.sql
 "${db[@]}" -f tests/database/identity.sql
 "${db[@]}" -f tests/database/exit.sql
 "${db[@]}" -f tests/database/hardening.sql

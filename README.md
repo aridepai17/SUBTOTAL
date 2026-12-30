@@ -13,6 +13,8 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000). The guest list and demo need no provider keys. For Clerk, start with [Phase 29 setup](docs/phase-29-clerk.md). For legacy authentication use a dedicated development or staging project and follow [sign-in setup](docs/phase-20-setup.md) and [account exit](docs/phase-24-account-exit.md). For Phase 28 and later, also follow [internal account identity](docs/phase-28-identity.md). Keep keys out of Git, screenshots, logs and PRs.
 
+For HTTPS deployments, apply the [Phase 30 database migration and request limits](docs/phase-30-hardening.md) before deploying the app.
+
 ## Verify a candidate
 
 Use a fresh checkout without real credentials. The Playwright configuration starts the production build on loopback port 3100 and a test provider uses port 3117. Stop other servers using those ports first.

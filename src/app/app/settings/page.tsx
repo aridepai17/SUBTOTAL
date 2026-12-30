@@ -1,4 +1,5 @@
 "use client";
+import { EmailReminders } from "./EmailReminders";
 import { AccountExit } from "./AccountExit";
 import { AccountLink } from "../../../components/Account";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -215,6 +216,13 @@ export default function Settings() {
                     />
                 </section>
                 <p role="status">{notice}</p>
+                {workspace.context.kind === "account" && (
+                    <EmailReminders
+                        key={workspace.context.ownerId}
+                        owner={workspace.context.ownerId}
+                        zone={workspace.timeZone}
+                    />
+                )}
                 {review && <AccountExit key={workspace.id} />}
                 {!review && (
                     <>

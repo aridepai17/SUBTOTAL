@@ -26,6 +26,7 @@ for migration in supabase/migrations/*.sql; do
 done
 "${db[@]}" -f tests/database/identity.sql
 "${db[@]}" -f tests/database/exit.sql
+"${db[@]}" -f tests/database/hardening.sql
 "${db[@]}" -f tests/database/batch.sql
 "${db[@]}" -f tests/database/ownership.sql
 "${db[@]}" -f tests/database/websites.sql

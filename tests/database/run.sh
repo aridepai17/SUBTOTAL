@@ -19,11 +19,15 @@ pg_ctl -D "$tmp/data" -l "$tmp/server.log" -o "-k $tmp -c listen_addresses='' -p
 db=(psql -X -v ON_ERROR_STOP=1 -h "$tmp" -p 5419 -U postgres -d postgres)
 "${db[@]}" -f tests/database/bootstrap.sql
 for migration in supabase/migrations/*.sql; do
+    if [[ "$migration" == *20261230000100_internal_identity.sql ]]; then
+        "${db[@]}" -1 -f tests/database/identity-before.sql
+    fi
     "${db[@]}" -1 -f "$migration"
 done
+"${db[@]}" -f tests/database/identity.sql
 "${db[@]}" -f tests/database/exit.sql
 "${db[@]}" -f tests/database/batch.sql
 "${db[@]}" -f tests/database/ownership.sql
 "${db[@]}" -f tests/database/websites.sql
 "${db[@]}" -f tests/database/concurrency.sql
-echo 'Database ownership, website and concurrency checks passed'
+echo 'Database identity, ownership, website and concurrency checks passed'

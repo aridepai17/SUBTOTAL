@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The guest list and demo need no provider keys. To exercise authentication use a dedicated development or staging project and follow [sign-in setup](docs/phase-20-setup.md) and [account exit](docs/phase-24-account-exit.md). Keep keys out of Git, screenshots, logs and PRs.
+Open [localhost:3000](http://localhost:3000). The guest list and demo need no provider keys. To exercise authentication use a dedicated development or staging project and follow [sign-in setup](docs/phase-20-setup.md) and [account exit](docs/phase-24-account-exit.md). For Phase 28 and later, also follow [internal account identity](docs/phase-28-identity.md). Keep keys out of Git, screenshots, logs and PRs.
 
 ## Verify a candidate
 
@@ -60,7 +60,7 @@ For each output block, use only its matching project.
 - Identify the exact commit, current deployment, target project, operator and maintenance window. Record a restorable database backup ID, time and retention deadline. If the project lacks a usable backup, stop before migrations.
 - Rehearse restoration into an isolated project. Disable outbound mail and external integrations. Check applied versions, owner isolation, record counts and a representative workspace. Keep credentials and provider configuration in the approved secret store. A database backup alone does not capture every external setting.
 - Export guest and account JSON separately from Settings. Keep files private. Check a restore in a disposable browser profile, including prices, dates and counts. Export or reconcile pending edits with their original owner before changing versions. A subscription export cannot recover an Auth identity.
-- Follow [migration setup](docs/phase-20-setup.md#3-apply-the-account-migrations-to-the-fresh-staging-database) in a fresh CLI directory per environment. Review the linked project, migration list and dry run before applying missing versions in order through `20261229000500_account_exit.sql`. Never reset a shared database or replay an applied migration. Stop on drift. Phase 26 introduces no new SQL.
+- Follow [migration setup](docs/phase-20-setup.md#3-apply-the-account-migrations-to-the-fresh-staging-database) in a fresh CLI directory per environment. Review the linked project, migration list and dry run before applying missing versions in order through `20261230000100_internal_identity.sql`. Never reset a shared database or replay an applied migration. Stop on drift. Follow the [Phase 28 maintenance window](docs/phase-28-identity.md#apply-safely-on-staging); the older application is not compatible with newly allocated owner IDs.
 - Verify staging first. Production migrations require separate authorization and a verified production backup. Recheck remote history after the approved push.
 
 ### 3. Approve and monitor
@@ -69,7 +69,7 @@ Require green application and database jobs for the exact candidate, completed [
 
 ### 4. Roll back
 
-If sign-in fails, data crosses owners or writes stop reconciling, pause rollout. Restrict affected writes at the hosting layer and preserve logs without tokens. Restore the last verified compatible deployment, check its environment bindings and repeat read-only smoke checks. Keep applied migrations in place. Reconcile schema drift with a reviewed forward migration. A database restore requires a separate recovery decision and reconciliation of writes since the backup.
+If sign-in fails, data crosses owners or writes stop reconciling, pause rollout. Restrict affected writes at the hosting layer and preserve logs without tokens. Restore the last verified compatible deployment (Phase 28 or later after the identity migration), check its environment bindings and repeat read-only smoke checks. Keep applied migrations in place. Reconcile schema drift with a reviewed forward migration. A database restore requires a separate recovery decision and reconciliation of writes since the backup.
 
 Do not send offline users to a version unable to drain their queues. Preserve deletion locks and use a compatible build to [resume cleanup](docs/phase-24-account-exit.md#interrupted-cleanup). Never promise recovery of a deleted identity. Reopen writes only after verifying ownership, revision handling and session boundaries.
 

@@ -89,6 +89,13 @@ export async function clerkSession(config: Config) {
         state: "member",
         owner: member.owner,
         email: profile.primaryEmailAddress?.emailAddress,
+        name:
+            [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim() ||
+            undefined,
+        photo:
+            profile.hasImage && profile.imageUrl?.startsWith("https://img.clerk.com/")
+                ? profile.imageUrl
+                : undefined,
     });
 }
 

@@ -107,20 +107,43 @@ test("the compact editor keeps the field and save action above a simulated keybo
         Object.defineProperty(viewport, "height", { configurable: true, value: 340 });
         viewport.dispatchEvent(new Event("resize"));
     });
-    const save = page.getByRole("button", { name: "Save subscription" });
-    await expect
-        .poll(
-            async () =>
-                (await save.boundingBox())!.y + (await save.boundingBox())!.height,
-        )
-        .toBeLessThanOrEqual(340);
-    await expect(price).toBeFocused();
-    await expect
-        .poll(async () => (await price.boundingBox())!.y)
-        .toBeGreaterThanOrEqual(0);
-    expect(
-        (await price.boundingBox())!.y + (await price.boundingBox())!.height,
-    ).toBeLessThanOrEqual((await save.boundingBox())!.y);
+    await expect(page.getByRole("button", { name: "Save subscription" })).toBeVisible();
+    async function aboveKeyboard(field: typeof price, height: number) {
+        await expect(field).toBeFocused();
+        // Read all geometry in one browser frame and wait for the viewport
+        // listener to finish scrolling, not just for the save bar to move.
+        await expect
+            .poll(async () => {
+                return field.evaluate((element, limit) => {
+                    const sheet = element.closest(".ui-editor")!;
+                    const bounds = element.getBoundingClientRect();
+                    const actions = sheet
+                        .querySelector(".plan-actions")!
+                        .getBoundingClientRect();
+                    const button = sheet
+                        .querySelector('button[type="submit"]')!
+                        .getBoundingClientRect();
+                    return (
+                        bounds.top >= 0 &&
+                        bounds.bottom <= actions.top &&
+                        button.bottom <= limit
+                    );
+                }, height);
+            })
+            .toBe(true);
+    }
+    await aboveKeyboard(price, 340);
+    const anchor = page.getByLabel("First known or next charge");
+    await anchor.focus();
+    await aboveKeyboard(anchor, 340);
+    await price.focus();
+    await aboveKeyboard(price, 340);
+    await page.evaluate(() => {
+        const viewport = window.visualViewport!;
+        Object.defineProperty(viewport, "height", { configurable: true, value: 300 });
+        viewport.dispatchEvent(new Event("resize"));
+    });
+    await aboveKeyboard(price, 300);
     await checkWidth(page);
 });
 

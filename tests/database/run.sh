@@ -24,6 +24,7 @@ for migration in supabase/migrations/*.sql; do
     fi
     "${db[@]}" -1 -f "$migration"
 done
+"${db[@]}" -f tests/database/reminders.sql
 "${db[@]}" -f tests/database/identity.sql
 "${db[@]}" -f tests/database/exit.sql
 "${db[@]}" -f tests/database/hardening.sql
@@ -31,5 +32,6 @@ done
 "${db[@]}" -f tests/database/ownership.sql
 "${db[@]}" -f tests/database/websites.sql
 "${db[@]}" -f tests/database/concurrency.sql
+"${db[@]}" -f tests/database/reminder-workers.sql
 "${db[@]}" -f tests/database/clerk.sql
 echo 'Database identity, ownership, website and concurrency checks passed'

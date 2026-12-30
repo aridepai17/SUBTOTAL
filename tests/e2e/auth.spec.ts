@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import type { Workspace, Command } from "../../src/domain/schema";
 import { project } from "../../src/data/mutations";
+let reminder = { enabled: false, lead: 2, version: null as string | null };
 let cloud: Workspace | null = null;
 const receipts = new Map<string, string>();
 const user = {
@@ -101,6 +102,18 @@ const server = createServer(async (req, res) => {
         if (url.pathname === "/auth/v1/logout") return reply({});
         if (url.pathname === "/rest/v1/rpc/subtotal_owner")
             return reply(identityUnavailable ? null : ownerId);
+        if (url.pathname === "/rest/v1/rpc/subtotal_reminder_preferences") {
+            if (data.p_enabled !== undefined) {
+                if (data.p_version !== reminder.version)
+                    return reply({ code: "P0001", message: "stale" }, 400);
+                reminder = {
+                    enabled: data.p_enabled,
+                    lead: data.p_lead,
+                    version: crypto.randomUUID(),
+                };
+            }
+            return reply(reminder);
+        }
         if (url.pathname === "/rest/v1/rpc/subtotal_snapshot")
             return cloudError
                 ? reply({ message: "offline" }, 400)
@@ -144,6 +157,7 @@ test.afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 test.beforeEach(() => {
+    reminder = { enabled: false, lead: 2, version: null };
     deletions = 0;
     cloud = null;
     receipts.clear();
@@ -1262,4 +1276,61 @@ test("account menu reaches account data from the landing page", async ({ page })
     await page.getByRole("menuitem", { name: "Manage account" }).click();
     await expect(page).toHaveURL(/settings#account-data$/);
     await expect(page.getByRole("heading", { name: "Account data" })).toBeInViewport();
+});
+
+test("email preferences require consent, persist independently and reject stale changes", async ({
+    page,
+}) => {
+    await page.goto("/app/settings");
+    await expect(page.getByText("Guest workspace", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Email reminders" })).toHaveCount(0);
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const consent = page.getByRole("checkbox", { name: /Email me before/ });
+    await expect(consent).toBeVisible();
+    await expect(consent).not.toBeChecked();
+    await consent.check();
+    const lead = page.getByLabel("Email notice period");
+    await expect(lead).toHaveValue("2");
+    await lead.selectOption("7");
+    const save = page.getByRole("button", { name: "Save email preference" });
+    await save.click();
+    await expect(page.getByText("Email preference saved.")).toBeVisible();
+    await page.reload();
+    await expect(lead).toHaveValue("7");
+    await expect(page.getByLabel("Reminder lead")).toHaveValue("3");
+    reminder = { enabled: true, lead: 5, version: crypto.randomUUID() };
+    await consent.uncheck();
+    await save.click();
+    await expect(page.getByText(/Another tab changed this preference/)).toBeVisible();
+    await page.getByText("Reload email preferences").click();
+    await expect(lead).toHaveValue("5");
+    await consent.uncheck();
+    await save.click();
+    await expect(page.getByText("Email preference saved.")).toBeVisible();
+    expect(reminder.enabled).toBe(false);
+});
+
+test("email preferences reject a different owner and unsupported lead", async ({
+    page,
+}) => {
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await expect(page.getByRole("checkbox", { name: /Email me before/ })).toBeVisible();
+    const statuses = await page.evaluate(async (owner) => {
+        const post = async (body: unknown) =>
+            (
+                await fetch("/api/reminders", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                })
+            ).status;
+        return [
+            await post({ owner: crypto.randomUUID() }),
+            await post({ owner, change: { enabled: true, lead: 999, version: null } }),
+        ];
+    }, ownerId);
+    expect(statuses).toEqual([401, 400]);
+    expect(reminder.enabled).toBe(false);
 });

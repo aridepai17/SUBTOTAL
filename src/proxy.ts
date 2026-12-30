@@ -29,6 +29,7 @@ export const config = {
         "/sso-callback",
         "/auth/:path*",
         "/api/account",
+        "/api/reminders",
         "/__clerk/:path*",
     ],
 };

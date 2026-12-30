@@ -1,3 +1,5 @@
+import { clerkExit } from "../../../lib/clerk/server";
+import { clerkEnabled } from "../../../lib/clerk/mode";
 import { accountOwner } from "../../../lib/supabase/identity";
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
@@ -15,6 +17,10 @@ export async function DELETE(req: NextRequest) {
         input.revision < 0
     )
         return json({ error: "confirmation" }, 400);
+    if (clerkEnabled)
+        return clerkExit(config, input.owner, input.revision).catch(() =>
+            json({ error: "retry" }, 503),
+        );
     const { client, commit, options } = connect(req, config);
     try {
         const token = (await client.auth.getSession()).data.session?.access_token;

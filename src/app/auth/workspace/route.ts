@@ -1,3 +1,6 @@
+import { clerkAccount } from "../../../lib/clerk/server";
+import { NextResponse } from "next/server";
+import { clerkEnabled } from "../../../lib/clerk/mode";
 import { accountOwner } from "../../../lib/supabase/identity";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
@@ -16,12 +19,14 @@ export async function POST(req: NextRequest) {
     const input = request.safeParse(await req.json().catch(() => null));
     if (!input.success) return json({ error: "request" }, 400);
     const { owner, zone, commands } = input.data;
-    const { client, commit } = connect(req, config);
+    let commit = (response: NextResponse) => response;
     try {
-        const { data, error } = await client.auth.getUser();
-        if (error || !data.user) return json({ error: "session" }, 401);
-        if ((await accountOwner(client)) !== owner)
-            return json({ error: "session" }, 401);
+        const verified = clerkEnabled
+            ? await clerkAccount(config)
+            : await legacyAccount(req, config);
+        if (!verified || verified.owner !== owner) return json({ error: "session" }, 401);
+        const { client } = verified;
+        if ("commit" in verified) commit = verified.commit;
         let status = 200;
         if (commands) {
             const result = await client.rpc("subtotal_batch", { commands });
@@ -56,4 +61,14 @@ export async function POST(req: NextRequest) {
     } catch {
         return commit(json({ error: "unavailable" }, 503));
     }
+}
+
+async function legacyAccount(
+    req: NextRequest,
+    config: NonNullable<ReturnType<typeof configuration>>,
+) {
+    const { client, commit } = connect(req, config);
+    const { data, error } = await client.auth.getUser();
+    if (error || !data.user) return null;
+    return { client, commit, owner: await accountOwner(client) };
 }

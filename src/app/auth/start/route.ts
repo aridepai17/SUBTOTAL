@@ -1,10 +1,11 @@
+import { clerkEnabled } from "../../../lib/clerk/mode";
 import type { NextRequest } from "next/server";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
 import { destination, emailAddress } from "../../../lib/supabase/paths";
 
 export async function POST(req: NextRequest) {
     const config = configuration();
-    if (!config) return json({ error: "disabled" }, 503);
+    if (clerkEnabled || !config) return json({ error: "disabled" }, 503);
     if (!sameSite(req, config.site)) return json({ error: "origin" }, 403);
     const input = await req.json().catch(() => null);
     if (input?.provider !== "email" && input?.provider !== "google")

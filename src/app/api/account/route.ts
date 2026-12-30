@@ -1,3 +1,4 @@
+import { accountOwner } from "../../../lib/supabase/identity";
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
@@ -19,8 +20,9 @@ export async function DELETE(req: NextRequest) {
         const token = (await client.auth.getSession()).data.session?.access_token;
         if (!token) return json({ error: "session" }, 401);
         const { data, error } = await client.auth.getUser(token);
-        if (error || !data.user || data.user.id !== input.owner)
-            return json({ error: "session" }, 401);
+        if (error || !data.user) return json({ error: "session" }, 401);
+        const owner = await accountOwner(client);
+        if (owner !== input.owner) return json({ error: "session" }, 401);
         if (!recent(req.cookies.get("subtotal-recent")?.value ?? "", token, key))
             return commit(json({ error: "reauth" }, 403));
         const admin = createClient(config.url, key, {
@@ -39,7 +41,7 @@ export async function DELETE(req: NextRequest) {
             },
         });
         const lock = await admin.rpc("subtotal_begin_exit", {
-            actor: data.user.id,
+            actor: owner,
             expected: input.revision,
         });
         if (lock.error || lock.data !== true)

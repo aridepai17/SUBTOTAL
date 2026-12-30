@@ -1,3 +1,4 @@
+import { accountOwner } from "../../../lib/supabase/identity";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
@@ -18,7 +19,9 @@ export async function POST(req: NextRequest) {
     const { client, commit } = connect(req, config);
     try {
         const { data, error } = await client.auth.getUser();
-        if (error || data.user?.id !== owner) return json({ error: "session" }, 401);
+        if (error || !data.user) return json({ error: "session" }, 401);
+        if ((await accountOwner(client)) !== owner)
+            return json({ error: "session" }, 401);
         let status = 200;
         if (commands) {
             const result = await client.rpc("subtotal_batch", { commands });

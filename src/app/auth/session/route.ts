@@ -1,3 +1,4 @@
+import { accountOwner } from "../../../lib/supabase/identity";
 import type { NextRequest } from "next/server";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
 
@@ -19,7 +20,11 @@ export async function GET(req: NextRequest) {
                 }),
             );
         return commit(
-            json({ state: "member", owner: data.user.id, email: data.user.email }),
+            json({
+                state: "member",
+                owner: await accountOwner(client),
+                email: data.user.email,
+            }),
         );
     } catch {
         return commit(json({ state: "unavailable" }, 503));
@@ -33,7 +38,8 @@ export async function POST(req: NextRequest) {
     try {
         const input = await req.json().catch(() => null);
         const verified = await client.auth.getUser();
-        if (!verified.data.user || verified.data.user.id !== input?.owner)
+        if (verified.error || !verified.data.user) return json({ error: "session" }, 401);
+        if ((await accountOwner(client)) !== input?.owner)
             return json({ error: "session" }, 401);
         const { error } = await client.auth.signOut({ scope: "local" });
         if (error) return json({ error: "retry" }, 503);

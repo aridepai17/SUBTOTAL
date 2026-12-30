@@ -14,6 +14,9 @@ const user = {
     user_metadata: {},
     created_at: "2026-01-01T00:00:00Z",
 };
+// Deliberately different from the provider subject, including browser queue keys.
+const ownerId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+let identityUnavailable = false;
 let deletions = 0;
 let challenge = "",
     sent = "",
@@ -74,7 +77,7 @@ const server = createServer(async (req, res) => {
         if (url.pathname === "/auth/v1/admin/users/" + user.id && req.method === "GET")
             return reply(user);
         if (url.pathname === "/rest/v1/rpc/subtotal_begin_exit")
-            return reply(data.actor === user.id && data.expected === cloud?.revision);
+            return reply(data.actor === ownerId && data.expected === cloud?.revision);
         if (
             url.pathname === "/auth/v1/admin/users/" + user.id &&
             req.method === "DELETE"
@@ -96,6 +99,8 @@ const server = createServer(async (req, res) => {
             );
         }
         if (url.pathname === "/auth/v1/logout") return reply({});
+        if (url.pathname === "/rest/v1/rpc/subtotal_owner")
+            return reply(identityUnavailable ? null : ownerId);
         if (url.pathname === "/rest/v1/rpc/subtotal_snapshot")
             return cloudError
                 ? reply({ message: "offline" }, 400)
@@ -103,7 +108,7 @@ const server = createServer(async (req, res) => {
         if (url.pathname === "/rest/v1/rpc/subtotal_open") {
             cloud ??= {
                 schemaVersion: 1,
-                context: { kind: "account", ownerId: user.id },
+                context: { kind: "account", ownerId },
                 id: crypto.randomUUID(),
                 revision: 0,
                 currency: "USD",
@@ -145,6 +150,7 @@ test.beforeEach(() => {
     sent = challenge = "";
     deny = used = cloudError = false;
     verification = "valid";
+    identityUnavailable = false;
     verificationRequests = 0;
 });
 test("email requires verification and restores the requested page", async ({
@@ -562,7 +568,7 @@ for (const scenario of ["cancellation", "restart", "committed"] as const) {
             // A late delivery of the abandoned request must lose the revision race.
             const delayed = await page.request.post("/auth/workspace", {
                 headers: { origin: "http://127.0.0.1:3100" },
-                data: { owner: user.id, zone: cloud!.timeZone, commands: writes[0] },
+                data: { owner: ownerId, zone: cloud!.timeZone, commands: writes[0] },
             });
             expect(delayed.status()).toBe(409);
 
@@ -1031,7 +1037,7 @@ for (const succeeds of [true, false]) {
                             (await navigator.locks.query()).pending?.some(
                                 (lock) => lock.name === "subtotal-sync-" + owner,
                             ),
-                        user.id,
+                        ownerId,
                     ),
                 )
                 .toBe(true);
@@ -1065,7 +1071,7 @@ for (const succeeds of [true, false]) {
                         db.close();
                     };
                 }),
-            user.id,
+            ownerId,
         );
         expect(queued).toBe(succeeds ? 0 : 1);
         expect(cloud).toEqual(initial);
@@ -1083,3 +1089,48 @@ for (const succeeds of [true, false]) {
         }
     });
 }
+
+test("verified provider identity is not the workspace owner", async ({ page }) => {
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await expect(page.getByText(/Signed in ·/)).toBeVisible();
+    const session = await page.request.get("/auth/session");
+    expect(await session.json()).toMatchObject({ state: "member", owner: ownerId });
+    const before = structuredClone(cloud);
+    const headers = { origin: "http://127.0.0.1:3100" };
+    const input = { owner: user.id, zone: "UTC" };
+    expect(
+        (await page.request.post("/auth/workspace", { headers, data: input })).status(),
+    ).toBe(401);
+    expect(
+        (await page.request.post("/auth/session", { headers, data: input })).status(),
+    ).toBe(401);
+    expect(
+        (
+            await page.request.delete("/api/account", {
+                headers,
+                data: {
+                    owner: user.id,
+                    confirmation: "DELETE",
+                    revision: cloud!.revision,
+                },
+            })
+        ).status(),
+    ).toBe(401);
+    identityUnavailable = true;
+    const unavailable = await page.request.get("/auth/session");
+    expect(unavailable.status()).toBe(503);
+    expect(await unavailable.json()).toEqual({ state: "unavailable" });
+    expect(
+        (
+            await page.request.post("/auth/workspace", {
+                headers,
+                data: { ...input, owner: ownerId },
+            })
+        ).status(),
+    ).toBe(503);
+    identityUnavailable = false;
+    expect((await page.request.get("/auth/session")).status()).toBe(200);
+    expect(cloud).toEqual(before);
+    expect(deletions).toBe(0);
+});

@@ -1,0 +1,85 @@
+.profile-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.profile-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--text);
+    color: var(--surface);
+    font-size: 13px;
+    font-weight: 800;
+}
+.profile-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.profile-name {
+    max-width: clamp(88px, 10vw, 152px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.profile-trigger[data-state="open"] svg {
+    transform: rotate(180deg);
+}
+.profile-menu {
+    z-index: 100;
+    width: min(280px, calc(100vw - 24px));
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    overflow: auto;
+    padding: 6px;
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
+    box-shadow: var(--hard-shadow);
+    font-size: 14px;
+}
+.profile-label {
+    display: grid;
+    padding: 10px 10px 14px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+.profile-label span {
+    color: var(--muted);
+    font-size: 13px;
+}
+.profile-menu [role="menuitem"] {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 10px;
+    cursor: pointer;
+    font-weight: 700;
+    border-radius: var(--radius-control);
+}
+.profile-menu [data-highlighted] {
+    background: var(--action);
+    color: var(--on-action);
+    outline: none;
+}
+@media (max-width: 767px), (min-width: 1024px) and (max-width: 1150px) {
+    .profile-trigger .profile-name,
+    .profile-trigger svg {
+        display: none;
+    }
+}

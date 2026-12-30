@@ -102,7 +102,7 @@ export default function Settings() {
                             </p>
                         </>
                     )}
-                    <AccountLink className="font-bold underline" />
+                    {!review && <AccountLink className="font-bold underline" />}
                 </section>
                 <section className="shell-panel">
                     <h2>Billing preferences</h2>

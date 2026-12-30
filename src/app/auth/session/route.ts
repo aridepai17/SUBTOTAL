@@ -1,3 +1,4 @@
+import { admit, readObject } from "../../../lib/security/requests";
 import { clerkSession, clerkExit } from "../../../lib/clerk/server";
 import { clerkEnabled } from "../../../lib/clerk/mode";
 import { accountOwner } from "../../../lib/supabase/identity";
@@ -7,6 +8,8 @@ import { configuration, connect, json, sameSite } from "../../../lib/supabase/se
 export async function GET(req: NextRequest) {
     const config = configuration();
     if (!config) return json({ state: "disabled" });
+    const rejected = await admit(req, config, "session");
+    if (rejected) return rejected;
     if (clerkEnabled)
         return clerkSession(config).catch(() => json({ state: "unavailable" }, 503));
     if (!req.cookies.getAll().some(({ name }) => /^subtotal-auth(\.\d+)?$/.test(name)))
@@ -38,13 +41,20 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
     const config = configuration();
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
+    const denied = await admit(req, config, "exit");
+    if (denied) return denied;
+    const input = await readObject(req);
+    if (input instanceof Response) return input;
+    if (
+        typeof input.owner !== "string" ||
+        Object.keys(input).some((key) => key !== "owner" && key !== "zone")
+    )
+        return json({ error: "request" }, 400);
     if (clerkEnabled) {
-        const body = await req.json().catch(() => null);
-        return clerkExit(config, body?.owner).catch(() => json({ error: "retry" }, 503));
+        return clerkExit(config, input.owner).catch(() => json({ error: "retry" }, 503));
     }
     const { client, commit, options } = connect(req, config);
     try {
-        const input = await req.json().catch(() => null);
         const verified = await client.auth.getUser();
         if (verified.error || !verified.data.user) return json({ error: "session" }, 401);
         if ((await accountOwner(client)) !== input?.owner)

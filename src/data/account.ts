@@ -81,6 +81,10 @@ export function account(
                     checkingSession = true;
                     window.dispatchEvent(new Event("subtotal-session"));
                 }
+                if (response.status === 429)
+                    throw new RangeError("Too many requests. Wait a minute and retry.");
+                if (response.status === 413)
+                    throw new RangeError("This edit is too large. Try a smaller batch.");
                 if (response.status === 400) throw new RangeError("Invalid edit");
                 if (!response.ok && response.status !== 409)
                     throw new RangeError("Request rejected");

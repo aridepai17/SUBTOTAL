@@ -1,3 +1,4 @@
+import { admit, readObject, limited } from "../../../lib/security/requests";
 import { clerkEnabled } from "../../../lib/clerk/mode";
 import type { NextRequest } from "next/server";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
@@ -7,7 +8,10 @@ export async function POST(req: NextRequest) {
     const config = configuration();
     if (clerkEnabled || !config) return json({ error: "disabled" }, 503);
     if (!sameSite(req, config.site)) return json({ error: "origin" }, 403);
-    const input = await req.json().catch(() => null);
+    const denied = await admit(req, config, "start");
+    if (denied) return denied;
+    const input = await readObject(req);
+    if (input instanceof Response) return input;
     if (input?.provider !== "email" && input?.provider !== "google")
         return json({ error: "invalid" }, 400);
     const redirectTo = config.site + "/auth/callback";
@@ -28,10 +32,7 @@ export async function POST(req: NextRequest) {
             if (!email.success) return json({ error: "email" }, 400);
             const until = Number(req.cookies.get("subtotal-resend")?.value);
             if (until > Date.now() && until <= Date.now() + 60000)
-                return json(
-                    { error: "limit", seconds: Math.ceil((until - Date.now()) / 1000) },
-                    429,
-                );
+                return limited(Math.ceil((until - Date.now()) / 1000));
             const { error } = await client.auth.signInWithOtp({
                 email: email.data,
                 options: { emailRedirectTo: redirectTo },
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
                 if (error.status === 429) {
                     const seconds = Number(error.message.match(/(\d+) seconds?/i)?.[1]);
                     if (seconds > 0) retryAfter = seconds;
-                    return json({ error: "limit", seconds: retryAfter }, 429);
+                    return limited(retryAfter);
                 }
                 return json({ error: "provider" }, 502);
             }

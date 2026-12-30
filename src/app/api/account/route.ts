@@ -1,3 +1,4 @@
+import { admit, readObject } from "../../../lib/security/requests";
 import { clerkExit } from "../../../lib/clerk/server";
 import { clerkEnabled } from "../../../lib/clerk/mode";
 import { accountOwner } from "../../../lib/supabase/identity";
@@ -9,10 +10,16 @@ export async function DELETE(req: NextRequest) {
     const config = configuration(),
         key = process.env.SUPABASE_SECRET_KEY;
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
+    const denied = await admit(req, config, "delete");
+    if (denied) return denied;
     if (!key) return json({ error: "disabled" }, 503);
-    const input = await req.json().catch(() => null);
+    const input = await readObject(req);
+    if (input instanceof Response) return input;
     if (
-        input?.confirmation !== "DELETE" ||
+        typeof input.owner !== "string" ||
+        typeof input.revision !== "number" ||
+        Object.keys(input).length !== 3 ||
+        input.confirmation !== "DELETE" ||
         !Number.isSafeInteger(input.revision) ||
         input.revision < 0
     )

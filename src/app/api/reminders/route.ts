@@ -54,6 +54,10 @@ export async function POST(req: NextRequest) {
                   : error
                     ? json({ error: "unavailable" }, 503)
                     : json(emailReminder.parse(data));
+        response.headers.set(
+            "X-Reminder-Delivery",
+            process.env.REMINDER_SEND_ENABLED === "true" ? "enabled" : "paused",
+        );
         return "commit" in member ? member.commit(response) : response;
     } catch {
         return json({ error: "unavailable" }, 503);

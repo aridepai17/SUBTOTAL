@@ -1,3 +1,6 @@
+import { ClerkProvider } from "@clerk/nextjs";
+import { clerkEnabled } from "../lib/clerk/mode";
+import { ClerkSessionEvents } from "./sign-in/ClerkSessionEvents";
 import { VisualViewport } from "../components/ui/VisualViewport";
 import { SessionProvider } from "../components/Account";
 import { title, description } from "../lib/brand";
@@ -15,6 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+    const app = <SessionProvider>{children}</SessionProvider>;
     return (
         <html lang="en" suppressHydrationWarning>
             <head>
@@ -22,7 +26,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </head>
             <body>
                 <VisualViewport />
-                <SessionProvider>{children}</SessionProvider>
+                {clerkEnabled ? (
+                    <ClerkProvider
+                        signInUrl="/sign-in"
+                        signUpUrl="/sign-up"
+                        afterSignOutUrl="/"
+                    >
+                        <ClerkSessionEvents />
+                        {app}
+                    </ClerkProvider>
+                ) : (
+                    app
+                )}
             </body>
         </html>
     );

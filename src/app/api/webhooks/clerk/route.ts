@@ -1,0 +1,28 @@
+import { verifyWebhook } from "@clerk/nextjs/webhooks";
+import type { NextRequest } from "next/server";
+import { clerkEnabled } from "../../../../lib/clerk/mode";
+import { configuration, json } from "../../../../lib/supabase/server";
+import { retire } from "../../../../lib/clerk/server";
+
+export async function POST(req: NextRequest) {
+    if (!clerkEnabled) return json({ error: "disabled" }, 404);
+    const config = configuration();
+    if (
+        !config ||
+        !process.env.CLERK_WEBHOOK_SIGNING_SECRET ||
+        !process.env.CLERK_INSTANCE_ID
+    )
+        return json({ error: "configuration" }, 503);
+    const event = await verifyWebhook(req).catch(() => null);
+    if (!event || event.instance_id !== process.env.CLERK_INSTANCE_ID)
+        return json({ error: "signature" }, 400);
+    if (event.type === "user.deleted") {
+        if (!event.data.id) return json({ error: "subject" }, 400);
+        try {
+            await retire(config, event.data.id);
+        } catch {
+            return json({ error: "retry" }, 503);
+        }
+    }
+    return json({ received: true });
+}

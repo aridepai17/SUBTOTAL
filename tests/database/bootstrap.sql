@@ -10,3 +10,6 @@ $$;
 grant usage on schema auth to authenticated, anon;
 insert into auth.users values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
                               ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+create function auth.jwt() returns jsonb language sql stable as $$
+    select nullif(current_setting('request.jwt.claims',true),'')::jsonb
+$$;

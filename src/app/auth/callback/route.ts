@@ -1,3 +1,4 @@
+import { clerkEnabled } from "../../../lib/clerk/mode";
 import { proof } from "../../../lib/supabase/recent";
 import { NextRequest, NextResponse } from "next/server";
 import { configuration, connect, privateHeaders } from "../../../lib/supabase/server";
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
     }
     const fail = (reason: string) => redirect(entry(next) + "&reason=" + reason);
     const query = req.nextUrl.searchParams;
-    if (!config) return fail("disabled");
+    if (clerkEnabled || !config) return fail("disabled");
     if (query.has("error") || query.has("error_code"))
         return fail(
             query.get("error") === "access_denied" &&

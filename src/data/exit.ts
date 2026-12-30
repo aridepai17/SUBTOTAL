@@ -1,6 +1,11 @@
+import type { useClerk } from "@clerk/nextjs";
 import { exclusive, exitGeneration, hasPending } from "./outbox";
 import { exportKey } from "./local-export";
 
+let sdk: ReturnType<typeof useClerk> | undefined;
+export function registerClerk(client: typeof sdk) {
+    sdk = client;
+}
 export const exitKey = "subtotal-exit";
 export const memberKey = (owner: string) => "subtotal-workspace:" + owner;
 export async function leave(
@@ -13,6 +18,7 @@ export async function leave(
         // hold the owner lock. A lost response must not authorize stale writes.
         const previous = await exitGeneration(owner);
         await exitGeneration(owner, crypto.randomUUID());
+        const sessionId = sdk?.session?.id;
         const res = await fetch(deletion ? "/api/account" : "/auth/session", {
             method: deletion ? "DELETE" : "POST",
             headers: { "Content-Type": "application/json" },
@@ -45,6 +51,15 @@ export async function leave(
             /* Storage events also notify peers. */
         }
         window.dispatchEvent(new Event(exitKey));
+        // The server already revoked the session. Clear the SDK's browser state
+        // without signing out a different session acquired in another tab.
+        if (sessionId && sdk?.session?.id === sessionId) {
+            try {
+                await sdk.signOut({ sessionId, redirectUrl: "/" });
+            } catch {
+                // The provider may already have removed this session.
+            }
+        }
         location.replace("/");
         return "done";
     });

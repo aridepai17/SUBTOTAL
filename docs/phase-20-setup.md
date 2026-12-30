@@ -34,7 +34,7 @@ Run `git check-ignore .env.local`. It should print `.env.local`. Only the empty 
 
 ## 3. Apply the account migrations to the fresh staging database
 
-If this project already contains all five migrations, skip to step 4. If you previously pasted SQL into the dashboard, inspect the migration history before applying anything. Never reset a populated database for this setup.
+If this project already contains all six migrations, skip to step 4. If you previously pasted SQL into the dashboard, inspect the migration history before applying anything. Never reset a populated database for this setup.
 
 Install the CLI if it is missing, then authenticate.
 
@@ -64,8 +64,9 @@ If asked, enter the staging database password at the CLI prompt. Check the linke
 3. `20261229000300_website_addresses.sql`
 4. `20261229000400_account_batch.sql`
 5. `20261229000500_account_exit.sql`
+6. `20261230000100_internal_identity.sql`
 
-Compare remote history against these versions. Apply only missing migrations in order.
+Compare remote history against these versions. Apply only missing migrations in order. For an existing project, follow the [Phase 28 maintenance procedure](phase-28-identity.md#apply-safely-on-staging) before applying the identity migration.
 
 If the target is wrong, a migration is unexpected or history conflicts, stop before the push. Never run files from `tests/database` against Supabase.
 
@@ -75,7 +76,7 @@ supabase migration list
 cd ~/Projects/SUBTOTAL
 ```
 
-Confirm all five versions appear in remote history. In Table Editor, look for the six tables beginning with `subtotal_`. The app checks the signed-in user's snapshot. The first authenticated workspace read creates an empty list. Adding browser subscriptions requires a separate decision.
+Confirm all six versions appear in remote history. In Table Editor, look for the seven tables beginning with `subtotal_`. The app checks the signed-in user's snapshot. The first authenticated workspace read creates an empty list. Adding browser subscriptions requires a separate decision.
 
 ## 4. Register the application callback
 

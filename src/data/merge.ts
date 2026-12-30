@@ -1,6 +1,6 @@
 import { matchesPlan } from "../domain/plan-editor";
 import type { Workspace, Command } from "../domain/schema";
-export type Choices = Record<string, "account" | "local" | "both">;
+export type Choices = Record<string, "account" | "local" | "both" | "skip">;
 export function matches(local: Workspace, cloud: Workspace) {
     return local.plans.map((plan) => {
         const exact = cloud.plans.find((p) => p.originId === plan.originId);
@@ -33,7 +33,7 @@ export function reconcile(
             );
         if (candidates.length && !choice)
             throw Error("Choose how to handle every match.");
-        if (candidates.length && choice === "account") continue;
+        if (choice === "skip" || (candidates.length && choice === "account")) continue;
         const target = choice === "local" ? match : undefined;
         if (target && replaced.has(target.id))
             throw Error(

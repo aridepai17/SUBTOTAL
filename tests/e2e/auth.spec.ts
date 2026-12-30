@@ -1134,3 +1134,100 @@ test("verified provider identity is not the workspace owner", async ({ page }) =
     expect(cloud).toEqual(before);
     expect(deletions).toBe(0);
 });
+
+for (const status of [413, 429] as const) {
+    test("import can be revised after a definite " + status, async ({ page }) => {
+        await page.goto("/app/subscriptions");
+        for (const name of ["Cloud One", "Cloud Two"]) {
+            await page.getByRole("button", { name: "Add subscription" }).click();
+            await page.getByLabel("Service", { exact: true }).fill(name);
+            await page.getByText("Continue with custom service").click();
+            await page.getByLabel(/Monthly price/).fill("2.99");
+            await page.getByText("Save subscription").click();
+            await expect(
+                page.getByRole("link", { name: new RegExp(name) }),
+            ).toBeVisible();
+        }
+        await page.goto("/sign-in?next=/app/settings");
+        await page.getByText("Continue with Google").click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toContainText("person@example.org");
+        const attempts: Command[][] = [];
+        await page.route("**/auth/workspace", async (route) => {
+            const commands = route.request().postDataJSON().commands as
+                Command[] | undefined;
+            if (!commands) return route.continue();
+            attempts.push(commands);
+            if (attempts.length === 1)
+                return route.fulfill({ status, json: { error: "limit" } });
+            return route.continue();
+        });
+        await dialog.getByText("Add them to my account").click();
+        await expect(dialog.getByRole("alert")).toHaveText(
+            status === 413
+                ? "This edit is too large. Try a smaller batch."
+                : "Too many requests. Wait a minute and retry.",
+        );
+        expect(attempts).toHaveLength(1);
+        expect(receipts.size).toBe(0);
+        await expect(dialog.getByText("Retry import")).toHaveCount(0);
+        await expect(dialog.getByText("Keep my account list only")).toBeEnabled();
+        await dialog
+            .getByRole("checkbox", { name: "Include Cloud One in this import" })
+            .uncheck();
+        await dialog.getByText("Add them to my account").click();
+        await expect(dialog).toBeHidden();
+        expect(attempts.map((a) => a.length)).toEqual([2, 1]);
+        expect(attempts[1][0].operationId).not.toBe(attempts[0][1].operationId);
+        expect(cloud?.plans.map((p) => p.name)).toEqual(["Cloud Two"]);
+        expect(receipts.size).toBe(1);
+        await page.getByText("Review browser list").click();
+        await expect(dialog).toContainText("Cloud One");
+        await expect(dialog).toContainText("Cloud Two");
+    });
+}
+test("a throttle after a lost import response preserves the original commands", async ({
+    page,
+}) => {
+    await page.goto("/app/subscriptions");
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Service", { exact: true }).fill("Cloud");
+    await page.getByText("Continue with custom service").click();
+    await page.getByLabel(/Monthly price/).fill("2.99");
+    await page.getByText("Save subscription").click();
+    await expect(page.getByRole("link", { name: /Cloud/ })).toBeVisible();
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("person@example.org");
+    const attempts: string[] = [];
+    await page.route("**/auth/workspace", async (route) => {
+        if (!route.request().postDataJSON().commands) return route.continue();
+        attempts.push(JSON.stringify(route.request().postDataJSON().commands));
+        if (attempts.length === 1) {
+            await route.fetch();
+            return route.abort();
+        }
+        if (attempts.length <= 3)
+            return route.fulfill({ status: 429, json: { error: "limit" } });
+        return route.continue();
+    });
+    await dialog.getByText("Add them to my account").click();
+    await expect(dialog.getByRole("alert")).toContainText("Too many requests");
+    await expect(dialog.getByRole("alert")).toContainText("Could not confirm the import");
+    await expect(
+        dialog.getByRole("checkbox", { name: "Include Cloud in this import" }),
+    ).toBeDisabled();
+    expect(receipts.size).toBe(1);
+    await dialog.getByText("Retry import").click();
+    await expect(dialog.getByRole("alert")).toContainText("Too many requests");
+    await expect(
+        dialog.getByRole("checkbox", { name: "Include Cloud in this import" }),
+    ).toBeDisabled();
+    await dialog.getByText("Retry import").click();
+    await expect(dialog).toBeHidden();
+    expect(attempts).toHaveLength(4);
+    expect(new Set(attempts).size).toBe(1);
+    expect(receipts.size).toBe(1);
+    expect(cloud?.plans).toHaveLength(1);
+});

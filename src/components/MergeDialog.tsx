@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { Command, Workspace } from "../domain/schema";
 import { matches, reconcile, type Choices } from "../data/merge";
 import { readSnapshot } from "../data/guest";
+import { AccountRequestRejection } from "../data/account";
 import { RevisionConflict } from "../data/mutations";
 import { money } from "./shell/Views";
 import { Button } from "./ui/controls";
@@ -59,9 +60,16 @@ export function MergeDialog({
             finish("added");
         } catch (e) {
             if (e instanceof RevisionConflict) stale(true);
-            else if (pending.current.length) {
+            else if (e instanceof AccountRequestRejection && e.safeToRevise && !retry) {
+                pending.current = [];
+                retryOnly(false);
+                say(e.message);
+            } else if (pending.current.length) {
                 retryOnly(true);
-                say("Could not confirm the import. Retry to check the same request.");
+                say(
+                    (e instanceof AccountRequestRejection ? e.message + " " : "") +
+                        "Could not confirm the import. Retry to check the same request.",
+                );
             } else say(e instanceof Error ? e.message : "Could not read browser data.");
         } finally {
             wait(false);
@@ -98,6 +106,24 @@ export function MergeDialog({
                             {money(plan.prices.at(-1)!.amountMinor, local.currency)} ·{" "}
                             {plan.schedules.at(-1)?.cycle} ·{" "}
                             {plan.schedules.at(-1)?.anchor}
+                            {!candidates.length && (
+                                <label className="flex min-h-11 items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={choices[plan.id] !== "skip"}
+                                        disabled={busy || retry}
+                                        onChange={(event) =>
+                                            set({
+                                                ...choices,
+                                                [plan.id]: event.target.checked
+                                                    ? "both"
+                                                    : "skip",
+                                            })
+                                        }
+                                    />
+                                    Include {plan.name} in this import
+                                </label>
+                            )}
                             {candidates.length > 0 && (
                                 <fieldset disabled={busy || retry}>
                                     <legend>

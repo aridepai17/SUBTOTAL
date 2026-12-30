@@ -94,7 +94,7 @@ export function AccountExit() {
         }
     }
     return (
-        <section className="shell-panel">
+        <section id="account-data" className="shell-panel" tabIndex={-1}>
             <h2 ref={title} tabIndex={-1}>
                 {action === "delete"
                     ? "Delete account?"

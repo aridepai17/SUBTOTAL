@@ -182,7 +182,7 @@ test("email requires verification and restores the requested page", async ({
     await page.reload();
     await expect(page.getByText(/Signed in ·/)).toBeVisible();
     await page.locator(".shell-sign").click();
-    await page.getByText("Sign out").click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL("http://127.0.0.1:3100/");
     await page.goto("/auth/callback?code=fresh");
     await expect(page.locator("main").getByRole("alert")).toContainText("already used");
@@ -1230,4 +1230,36 @@ test("a throttle after a lost import response preserves the original commands", 
     expect(new Set(attempts).size).toBe(1);
     expect(receipts.size).toBe(1);
     expect(cloud?.plans).toHaveLength(1);
+});
+
+test("account menu keeps offline edits when sign out is blocked", async ({
+    page,
+    context,
+}) => {
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    const date = page.getByLabel("Date format");
+    await expect(date).toHaveValue("iso");
+    await context.setOffline(true);
+    await expect(page.getByText(/Your drafts are kept/)).toBeVisible();
+    await date.selectOption("day-first");
+    await expect(page.getByText("Discard pending edits")).toBeVisible();
+    await page.getByRole("button", { name: "Account menu for person" }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page.getByRole("menu").getByRole("alert")).toContainText(
+        "Sync or resolve",
+    );
+    await page.keyboard.press("Escape");
+    await expect(date).toHaveValue("day-first");
+});
+
+test("account menu reaches account data from the landing page", async ({ page }) => {
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await expect(page.getByLabel("Date format")).toHaveValue("iso");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Account menu for person" }).click();
+    await page.getByRole("menuitem", { name: "Manage account" }).click();
+    await expect(page).toHaveURL(/settings#account-data$/);
+    await expect(page.getByRole("heading", { name: "Account data" })).toBeInViewport();
 });

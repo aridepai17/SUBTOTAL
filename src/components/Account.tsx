@@ -8,13 +8,20 @@ import {
     useCallback,
     type ReactNode,
 } from "react";
+import { AccountMenu } from "./AccountMenu";
 import { exitKey } from "../data/exit";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { entry } from "../lib/supabase/paths";
 type State = "checking" | "disabled" | "member" | "guest" | "cloud-error" | "unavailable";
-type Identity = { state: State; owner?: string; email?: string };
+type Identity = {
+    state: State;
+    owner?: string;
+    email?: string;
+    name?: string;
+    photo?: string;
+};
 const Session = createContext<Identity & { canWrite: (owner: string) => boolean }>({
     state: "checking",
     canWrite: () => false,
@@ -122,9 +129,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 }
 
 export function AccountLink({ className }: { className?: string }) {
-    const { state, owner } = useIdentity();
+    const { owner, name, email, photo } = useIdentity();
     const path = usePathname();
-    const signed = !!owner || state === "member" || state === "cloud-error";
+    if (owner)
+        return (
+            <AccountMenu
+                name={name}
+                email={email}
+                photo={photo}
+                key={owner}
+                owner={owner}
+                className={className}
+            />
+        );
     return (
         <Link
             className={className}
@@ -136,7 +153,7 @@ export function AccountLink({ className }: { className?: string }) {
                 }
             }}
         >
-            {signed ? "Account" : "Sign in"}
+            Sign in
         </Link>
     );
 }

@@ -161,3 +161,26 @@ test("webhook rejects invalid signatures and wrong instances and retries cleanup
         p_issuer: issuer,
     });
 });
+
+test("returns the verified member's display name and Clerk photo", async () => {
+    m.getUser.mockResolvedValueOnce({
+        id: subject,
+        firstName: "Alex",
+        lastName: "River",
+        hasImage: true,
+        imageUrl: "https://img.clerk.com/avatar",
+    });
+    expect(await (await clerkSession(config)).json()).toEqual({
+        state: "member",
+        owner,
+        name: "Alex River",
+        photo: "https://img.clerk.com/avatar",
+    });
+});
+test.each([
+    [false, "https://img.clerk.com/default"],
+    [true, "https://img.clerk.com.example.org/avatar"],
+])("omits generated and external avatars (%s, %s)", async (hasImage, imageUrl) => {
+    m.getUser.mockResolvedValueOnce({ id: subject, hasImage, imageUrl });
+    expect(await (await clerkSession(config)).json()).toEqual({ state: "member", owner });
+});

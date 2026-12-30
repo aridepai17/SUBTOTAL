@@ -1,3 +1,4 @@
+import { admit, readObject, limited } from "../../../lib/security/requests";
 import { clerkAccount } from "../../../lib/clerk/server";
 import { NextResponse } from "next/server";
 import { clerkEnabled } from "../../../lib/clerk/mode";
@@ -16,9 +17,24 @@ const request = z.strictObject({
 export async function POST(req: NextRequest) {
     const config = configuration();
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
-    const input = request.safeParse(await req.json().catch(() => null));
+    const denied = await admit(req, config, "workspace");
+    if (denied) return denied;
+    const raw = await readObject(req, 2097152);
+    if (raw instanceof Response) return raw;
+    if (Array.isArray(raw.commands) && raw.commands.length > 500)
+        return json({ error: "size" }, 413);
+    const input = request.safeParse(raw);
     if (!input.success) return json({ error: "request" }, 400);
     const { owner, zone, commands } = input.data;
+    if (
+        commands?.some(
+            (c) =>
+                c.type === "restoreGuest" ||
+                c.type === "managePlans" ||
+                c.workspaceId !== commands[0].workspaceId,
+        )
+    )
+        return json({ error: "request" }, 400);
     let commit = (response: NextResponse) => response;
     try {
         const verified = clerkEnabled
@@ -31,6 +47,7 @@ export async function POST(req: NextRequest) {
         if (commands) {
             const result = await client.rpc("subtotal_batch", { commands });
             if (result.error) {
+                if (result.error.code === "PT429") return commit(limited(60));
                 if (result.error.code === "P0001") status = 409;
                 else
                     return commit(

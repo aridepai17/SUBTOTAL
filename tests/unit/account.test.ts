@@ -135,3 +135,16 @@ it("replays the original expanded batch after both responses are lost and pollin
         vi.unstubAllGlobals();
     }
 });
+
+it("omits unchecked browser plans without leaving revision gaps or changing the source", () => {
+    const second = { ...source, id: uuid(), originId: uuid() };
+    const guest = { ...local, plans: [source, second] };
+    const ops = reconcile(guest, cloud, { [source.id]: "skip" });
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({
+        expectedRevision: cloud.revision,
+        initializeCurrency: true,
+        plan: { originId: second.originId },
+    });
+    expect(guest.plans).toEqual([source, second]);
+});

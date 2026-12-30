@@ -1,5 +1,6 @@
+import { readBytes } from "../../../../lib/security/requests";
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { clerkEnabled } from "../../../../lib/clerk/mode";
 import { configuration, json } from "../../../../lib/supabase/server";
 import { retire } from "../../../../lib/clerk/server";
@@ -13,7 +14,14 @@ export async function POST(req: NextRequest) {
         !process.env.CLERK_INSTANCE_ID
     )
         return json({ error: "configuration" }, 503);
-    const event = await verifyWebhook(req).catch(() => null);
+    const bytes = await readBytes(req, 262144);
+    if (bytes instanceof Response) return bytes;
+    const signed = new NextRequest(req.url, {
+        method: "POST",
+        headers: req.headers,
+        body: bytes,
+    });
+    const event = await verifyWebhook(signed).catch(() => null);
     if (!event || event.instance_id !== process.env.CLERK_INSTANCE_ID)
         return json({ error: "signature" }, 400);
     if (event.type === "user.deleted") {

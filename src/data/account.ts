@@ -11,6 +11,21 @@ import { offlineEdit, replacement } from "./conflicts";
 import { workspace, type Command, type Workspace } from "../domain/schema";
 import { project, RevisionConflict } from "./mutations";
 
+// A rejection on the first transport attempt can be revised. Once a response
+// has been lost, a later rejection cannot tell us whether the original committed.
+export class AccountRequestRejection extends RangeError {
+    constructor(
+        readonly status: 413 | 429,
+        readonly safeToRevise: boolean,
+    ) {
+        super(
+            status === 413
+                ? "This edit is too large. Try a smaller batch."
+                : "Too many requests. Wait a minute and retry.",
+        );
+    }
+}
+
 export function expand(w: Workspace, c: Command): Command[] {
     if (c.type === "restoreGuest" || w.context.kind !== "account")
         throw Error("Account required");
@@ -81,6 +96,8 @@ export function account(
                     checkingSession = true;
                     window.dispatchEvent(new Event("subtotal-session"));
                 }
+                if (response.status === 429 || response.status === 413)
+                    throw new AccountRequestRejection(response.status, attempt === 0);
                 if (response.status === 400) throw new RangeError("Invalid edit");
                 if (!response.ok && response.status !== 409)
                     throw new RangeError("Request rejected");

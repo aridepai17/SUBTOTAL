@@ -1,3 +1,4 @@
+import { admit } from "../../../lib/security/requests";
 import { clerkEnabled } from "../../../lib/clerk/mode";
 import { proof } from "../../../lib/supabase/recent";
 import { NextRequest, NextResponse } from "next/server";
@@ -26,6 +27,9 @@ export async function GET(req: NextRequest) {
     const codes = query.getAll("code");
     if (codes.length !== 1 || !codes[0].trim() || !req.cookies.has("subtotal-return"))
         return fail("expired");
+    if (codes[0].length > 2048) return fail("expired");
+    const denied = await admit(req, config, "callback");
+    if (denied) return denied;
     try {
         const { client, commit, options } = connect(req, config);
         const { data, error } = await client.auth.exchangeCodeForSession(codes[0]);

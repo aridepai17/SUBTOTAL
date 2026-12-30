@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, expect, test, vi } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { clerkAccount, clerkExit, clerkSession } from "../../src/lib/clerk/server";
 import { POST } from "../../src/app/api/webhooks/clerk/route";
 
@@ -136,7 +136,11 @@ test("requires fresh login and a matching revision before deletion", async () =>
     });
 });
 test("webhook rejects invalid signatures and wrong instances and retries cleanup errors", async () => {
-    const req = {} as NextRequest;
+    const req = () =>
+        new NextRequest("https://subtotal.example/api/webhooks/clerk", {
+            method: "POST",
+            body: "{}",
+        });
     const event = {
         type: "user.deleted",
         instance_id: "ins_test",
@@ -146,12 +150,12 @@ test("webhook rejects invalid signatures and wrong instances and retries cleanup
         .mockRejectedValueOnce(Error())
         .mockResolvedValueOnce({ ...event, instance_id: "other" })
         .mockResolvedValue(event);
-    expect((await POST(req)).status).toBe(400);
-    expect((await POST(req)).status).toBe(400);
+    expect((await POST(req())).status).toBe(400);
+    expect((await POST(req())).status).toBe(400);
     expect(m.admin).not.toHaveBeenCalled();
     m.admin.mockResolvedValueOnce({ error: {} });
-    expect((await POST(req)).status).toBe(503);
-    expect((await POST(req)).status).toBe(200);
+    expect((await POST(req())).status).toBe(503);
+    expect((await POST(req())).status).toBe(200);
     expect(m.admin).toHaveBeenCalledWith("subtotal_clerk_retire", {
         p_subject: subject,
         p_issuer: issuer,

@@ -128,3 +128,49 @@ test("selected calendar day and Insights range have contrasting keyboard focus",
     await expect(range).toHaveCSS("outline-color", "rgb(0, 0, 0)");
     await expect(range).toHaveCSS("outline-style", "solid");
 });
+
+test("late screen focus does not interrupt an active Insights keyboard control", async ({
+    page,
+}) => {
+    await onePlan(page);
+    await page.addInitScript(() => {
+        // Hold frames scheduled after the screen mounts, even on a fast CI worker.
+        const request = window.requestAnimationFrame.bind(window);
+        const cancel = window.cancelAnimationFrame.bind(window);
+        const pending = new Map<number, FrameRequestCallback>();
+        let next = -1;
+        window.requestAnimationFrame = (callback) => {
+            if (!document.querySelector(".shell-screen h1")) return request(callback);
+            const id = next--;
+            pending.set(id, callback);
+            document.documentElement.dataset.heldScreenFrame = "true";
+            return id;
+        };
+        window.cancelAnimationFrame = (id) => {
+            if (!pending.delete(id)) cancel(id);
+        };
+        window.addEventListener(
+            "subtotal-test-release-frames",
+            () => {
+                window.requestAnimationFrame = request;
+                window.cancelAnimationFrame = cancel;
+                for (const callback of pending.values()) callback(performance.now());
+                pending.clear();
+            },
+            { once: true },
+        );
+    });
+
+    await page.goto("/app/insights");
+    const range = page.getByRole("button", { name: "12 months", exact: true });
+    await expect(page.locator("html")).toHaveAttribute("data-held-screen-frame", "true");
+    await range.press("Enter");
+    await expect(range).toHaveAttribute("aria-pressed", "true");
+    await expect(range).toBeFocused();
+
+    // Run the deferred navigation focus after the real keyboard interaction.
+    await page.evaluate(() =>
+        window.dispatchEvent(new Event("subtotal-test-release-frames")),
+    );
+    await expect(range).toBeFocused();
+});

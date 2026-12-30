@@ -183,6 +183,16 @@ export function Screen({
     useEffect(() => {
         // Let the router finish restoring the page before moving focus.
         const frame = requestAnimationFrame(() => {
+            const screen = heading.current?.parentElement;
+            const active = document.activeElement;
+            // Navigation focus is a fallback. Do not interrupt someone who has
+            // already moved into a control on the newly mounted screen.
+            if (
+                active !== heading.current &&
+                active !== screen &&
+                screen?.contains(active)
+            )
+                return;
             const id = restoreDay
                 ? history.state?.calendarDay
                 : history.state?.subtotalPlan;

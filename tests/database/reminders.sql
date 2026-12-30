@@ -46,7 +46,31 @@ begin
     update public.subtotal_reminders set available_at=now(),expires_at=now()+interval '1 hour',due_at=now();
     select * into strict j from public.subtotal_reminder_claim();
     if exists(select from public.subtotal_reminder_claim()) then raise exception 'Duplicate lease'; end if;
-    update public.subtotal_reminders set available_at=now()-interval '1 second';
+    if public.subtotal_reminder_ready(j.id,j.lease) is distinct from true
+        then raise exception 'Expected valid lease before deadline tests'; end if;
+
+    -- Job expiry must reject the current token even while its lease is live.
+    update public.subtotal_reminders set expires_at=now()-interval '1 second' where id=j.id;
+    if public.subtotal_reminder_ready(j.id,j.lease) is distinct from false
+        then raise exception 'Expired job reported ready'; end if;
+    if public.subtotal_reminder_finish(j.id,j.lease,'accepted') is distinct from false
+        then raise exception 'Expired job accepted completion'; end if;
+
+    -- Restore the job deadline and expire only the current lease. No other
+    -- worker has claimed the job, so the lease token still matches.
+    update public.subtotal_reminders set expires_at=j.expires_at,
+        available_at=now()-interval '1 second' where id=j.id;
+    if public.subtotal_reminder_ready(j.id,j.lease) is distinct from false
+        then raise exception 'Expired current lease reported ready'; end if;
+    if public.subtotal_reminder_finish(j.id,j.lease,'accepted') is distinct from false
+        then raise exception 'Expired current lease accepted completion'; end if;
+    if not exists(select from public.subtotal_reminders where id=j.id
+        and state='leased' and lease=j.lease and accepted_at is null and attempts=j.attempts)
+        or not exists(select from public.subtotal_reminder_attempts where job=j.id
+            and attempt=j.attempts and outcome is null and finished_at is null)
+        then raise exception 'Rejected completion modified the job or attempt'; end if;
+
+    -- Reclaim only after both deadline checks have run.
     select * into strict other from public.subtotal_reminder_claim();
     if public.subtotal_reminder_finish(j.id,j.lease,'accepted') or
         not public.subtotal_reminder_finish(other.id,other.lease,'retry')

@@ -30,4 +30,5 @@ done
 "${db[@]}" -f tests/database/ownership.sql
 "${db[@]}" -f tests/database/websites.sql
 "${db[@]}" -f tests/database/concurrency.sql
+"${db[@]}" -f tests/database/clerk.sql
 echo 'Database identity, ownership, website and concurrency checks passed'

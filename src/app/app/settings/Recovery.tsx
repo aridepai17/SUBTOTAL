@@ -149,6 +149,7 @@ export function Recovery({
         say("Reading backup…");
         try {
             if (multiple) throw Error("Choose one backup at a time.");
+            if (item.size > 8388608) throw Error("Choose a backup of 8 MiB or less.");
             const data = readBackup(await item.text(), w);
             setReview({ file: data, name: item.name, revision: w.revision, choices: {} });
             say("Review this backup before applying changes.");

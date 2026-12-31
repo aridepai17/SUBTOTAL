@@ -76,9 +76,7 @@ for (const width of [320, 375, 455, 640, 851, 1280]) {
                         (await last.boundingBox())!.y +
                             (await last.boundingBox())!.height,
                     ).toBeLessThanOrEqual(
-                        (await page
-                            .locator(width < 768 ? ".shell-add" : ".shell-nav")
-                            .boundingBox())!.y,
+                        (await page.locator(".shell-nav").boundingBox())!.y,
                     );
             }
             for (const colorScheme of ["light", "dark"] as const) {

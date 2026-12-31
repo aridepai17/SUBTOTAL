@@ -118,7 +118,7 @@ export function Shell({ children }: { children: ReactNode }) {
                                         <span className="text-2xl" aria-hidden="true">
                                             +
                                         </span>
-                                        Add
+                                        <span className="shell-add-label">Add</span>
                                     </Button>
                                 </Dialog.Trigger>
                                 <Dialog.Portal>

@@ -1,0 +1,23 @@
+name: Subtotal uptime
+on:
+    workflow_dispatch:
+    schedule:
+        - cron: "17 * * * *"
+permissions:
+    contents: read
+jobs:
+    check:
+        if: vars.SUBTOTAL_MONITOR_ORIGIN != '' || github.event_name == 'workflow_dispatch'
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+            - name: Check Vercel health and homepage
+              env:
+                  SUBTOTAL_MONITOR_ORIGIN: ${{ vars.SUBTOTAL_MONITOR_ORIGIN }}
+              run: node scripts/uptime.ts

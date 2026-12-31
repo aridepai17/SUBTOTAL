@@ -61,6 +61,30 @@ body {
     color: var(--on-action);
     line-height: 1.16;
 }
+.sign-in-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--action);
+    color: var(--on-action);
+    box-shadow: var(--small-shadow);
+    font-weight: 800;
+    white-space: nowrap;
+}
+a.sign-in-button:not(:hover) {
+    text-decoration: none;
+}
+a.sign-in-button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.sign-in-button:active {
+    box-shadow: none;
+}
 .theme-picker {
     display: grid;
     place-items: center;

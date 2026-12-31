@@ -55,7 +55,7 @@
     justify-content: center;
 }
 .public a:not(.primary):hover,
-.public .actions a:not(.primary),
+.public .actions a:not(.primary, .sign-in-button),
 .backup a,
 .closing a:not(.primary) {
     text-decoration: underline;
@@ -474,6 +474,9 @@
     .word svg {
         width: 25px;
     }
+    .public header .sign-in-button {
+        padding-inline: 9px;
+    }
     .public header .primary {
         padding: 10px 7px;
     }
@@ -518,6 +521,12 @@
     .public header .theme-picker {
         width: 44px;
         height: 44px;
+    }
+}
+@media (max-width: 409px) {
+    .public header .primary {
+        width: 100%;
+        text-align: center;
     }
 }
 @media (prefers-reduced-motion: reduce) {

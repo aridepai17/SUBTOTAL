@@ -144,7 +144,7 @@ export function AccountLink({ className }: { className?: string }) {
         );
     return (
         <Link
-            className={className}
+            className={["sign-in-button", className].filter(Boolean).join(" ")}
             href={entry(path)}
             onClick={(e) => {
                 if (new URLSearchParams(location.search).get("sample") === "1") {

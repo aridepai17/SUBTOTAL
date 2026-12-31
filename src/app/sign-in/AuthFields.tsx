@@ -237,7 +237,10 @@ export function AuthFields({
             ) : (
                 <p className="sign-switch">
                     {signup ? "Already have an account?" : "New to Subtotal?"}{" "}
-                    <Link className="sign-link" href={other}>
+                    <Link
+                        className={signup ? "sign-in-button" : "sign-link"}
+                        href={other}
+                    >
                         {signup ? "Sign in" : "Sign up"}
                     </Link>
                 </p>

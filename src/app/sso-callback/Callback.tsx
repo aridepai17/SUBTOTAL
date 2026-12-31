@@ -10,7 +10,7 @@ export function Callback({ next }: { next: string }) {
                 navigateToSignIn={() => location.replace("/sign-in" + retry)}
                 navigateToSignUp={() => location.replace("/sign-up" + retry)}
             />
-            <a className="underline" href={"/sign-in" + retry}>
+            <a className="sign-in-button" href={"/sign-in" + retry}>
                 Return to sign in
             </a>
         </main>

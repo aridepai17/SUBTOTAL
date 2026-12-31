@@ -23,7 +23,9 @@ export default function Sandbox() {
                 <div className="actions">
                     <h1>Subtotal demo</h1>
                     <ThemePicker />
-                    <Link href="/sign-in?sample=1">Sign in</Link>
+                    <Link className="sign-in-button" href="/sign-in?sample=1">
+                        Sign in
+                    </Link>
                     <button
                         className="primary"
                         onClick={() => {

@@ -69,6 +69,10 @@ for (const signup of [false, true]) {
                 "href",
                 (signup ? "/sign-in" : "/sign-up") + "?next=%2Fapp%2Fsettings",
             );
+            if (signup)
+                await expect(
+                    form.getByRole("link", { name: "Sign in", exact: true }),
+                ).toHaveCSS("border-top-width", "2px");
             await expect(form.getByText("Continue as guest")).toHaveAttribute(
                 "href",
                 "/app",

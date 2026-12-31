@@ -38,6 +38,8 @@ The runner creates and removes a private cluster. Never apply fixture SQL to a h
 
 ## Release procedure
 
+For the Vercel-only staging deployment with Clerk and no custom domain, follow the [Phase 34 walkthrough](docs/phase-34-vercel.md). The legacy Supabase Auth and future public-domain release steps below are not required for this deployment.
+
 ### 1. Separate environments
 
 Use a stable HTTPS staging domain and a separate production domain, each with its own dedicated hosted Supabase project and Google OAuth web client. Use a server deployment with Node 24, not a static export. On Vercel, keep production promotion and automatic deployments under review before pushing or merging. A Git push may start deployment independently of GitHub Actions.

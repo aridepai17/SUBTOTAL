@@ -149,7 +149,7 @@ The following timings are proposed. Make each movement explain a state change.
 | Dialog or sheet | Fade backdrop and scale dialog from .98 over 160ms. Sheet rises over 220ms | Focus first field or safe action. Trap focus, lock background, restore on close |
 | Save | Disable submit immediately, show progress, close after committed write | Refresh all derived surfaces and announce result. Keep draft and error on failure |
 | Chart selection | Emphasise selected bar and reveal ledger below over 150ms | Retain readable values during change. Arrow keys move between months |
-| Theme change | Swap semantic tokens together without animated layout | Apply before first paint. System follows OS until overridden |
+| Theme change | Swap semantic tokens together without animated layout | Apply before first paint. Use device appearance on load until Light or Dark is saved |
 
 Prefer ease-out for entry and ease-in for exit. With reduced motion, remove translation, scaling, rotation, smooth scrolling and shimmer. Keep final visual feedback, status announcements and keyboard focus. A dirty form asks before discarding on Escape, backdrop, swipe or Back. Close only the topmost layer.
 
@@ -228,7 +228,7 @@ Use muted placeholder slots outside the month. Today is filled, selected has a r
 | Group | Contract |
 |---|---|
 | Account | Guest sync invitation or verified email, last successful sync, pending status and Sign out. Never show a fabricated timestamp |
-| Preferences | Currency, date format with example, Sunday/Monday start and System/Light/Dark. Apply immediately and roll back on write failure |
+| Preferences | Currency, date format with example, Sunday/Monday start and a Light/Dark toggle. Apply immediately and roll back on write failure |
 | Reminders | Default two days. Show selected lead, file export and re-export warning. Reuse this preference in the landing preview |
 | Backup | Shared record count including archived statuses, correct singular, last export initiated locally, JSON export/import and demo entry |
 | Danger zone | Red border. Distinct clear-list and signed-in account deletion actions with distinct explanations |

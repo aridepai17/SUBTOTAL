@@ -1,13 +1,15 @@
 export const storageKey = "subtotal.theme";
-export const choices = ["system", "light", "dark"] as const;
-export type Theme = (typeof choices)[number];
+export type Theme = "light" | "dark";
 
 export function preference(value: string | null): Theme {
-    return value === "light" || value === "dark" ? value : "system";
+    if (value === "light" || value === "dark") return value;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-// Only the constant storage key is interpolated. CSS handles the OS preference.
-export const beforePaint = `try {
- const saved = localStorage.getItem("${storageKey}");
- if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
-} catch {}`;
+// Resolve first visits and legacy system values before hydration.
+export const beforePaint = `{
+ let saved;
+ try { saved = localStorage.getItem("${storageKey}"); } catch {}
+ document.documentElement.dataset.theme = saved === "dark" || saved === "light"
+    ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}`;

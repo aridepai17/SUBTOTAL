@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
     await page.goto("/ui");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", /^(light|dark)$/);
 });
 test("keyboard only dirty close, resume and discard", async ({ page }) => {
     await page.keyboard.press("Tab");

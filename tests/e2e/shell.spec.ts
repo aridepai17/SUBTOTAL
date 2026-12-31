@@ -20,7 +20,6 @@ test("guest navigation persists through Back, theme changes and guest entry", as
     await page.getByRole("link", { name: "Subtotal home" }).click();
     await expect(page.locator("h1")).toHaveText("Calendar");
     await page.getByRole("button", { name: /Theme:/ }).click();
-    await page.getByRole("button", { name: /Theme:/ }).click();
     await expect(page.locator(".workspace")).toHaveCSS(
         "background-color",
         "rgb(0, 0, 0)",

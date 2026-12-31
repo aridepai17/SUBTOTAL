@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { choices, preference, storageKey, type Theme } from "./preference";
+import { preference, storageKey, type Theme } from "./preference";
 
 const changeEvent = "subtotal:theme";
 function currentTheme() {
@@ -21,7 +21,7 @@ function subscribe(notify: () => void) {
     }
     window.addEventListener(changeEvent, notify);
     window.addEventListener("storage", onStorage);
-    document.documentElement.dataset.theme ??= "system";
+    document.documentElement.dataset.theme ??= preference(null);
     return () => {
         window.removeEventListener(changeEvent, notify);
         window.removeEventListener("storage", onStorage);
@@ -29,12 +29,6 @@ function subscribe(notify: () => void) {
 }
 
 const icons = {
-    system: (
-        <>
-            <rect x="2" y="3" width="20" height="14" rx="2" />
-            <path d="M12 17v4M8 21h8" />
-        </>
-    ),
     light: (
         <>
             <circle cx="12" cy="12" r="4" />
@@ -45,8 +39,8 @@ const icons = {
 };
 
 export default function ThemePicker({ showLabel = false }: { showLabel?: boolean }) {
-    const theme = useSyncExternalStore(subscribe, currentTheme, (): Theme => "system");
-    const next = choices[(choices.indexOf(theme) + 1) % choices.length];
+    const theme = useSyncExternalStore(subscribe, currentTheme, (): Theme => "light");
+    const next = theme === "light" ? "dark" : "light";
     const label = `Theme: ${theme}. Switch to ${next}`;
     return (
         <button

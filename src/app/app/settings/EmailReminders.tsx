@@ -69,6 +69,7 @@ export function EmailReminders({ owner, zone }: { owner: string; zone: string })
                 return;
             }
             const value = emailReminder.parse(await response.json());
+            setPaused(response.headers.get("X-Reminder-Delivery") === "paused");
             setSaved(value);
             setDraft(value);
             say("Email preference saved.");
@@ -84,8 +85,8 @@ export function EmailReminders({ owner, zone }: { owner: string; zone: string })
         <section className="shell-panel" aria-label="Email reminders">
             <h2>Email reminders</h2>
             <p>
-                Get renewal and trial reminders at your verified account email. You can
-                unsubscribe from any reminder.
+                Choose whether to receive renewal and trial reminders at your verified
+                email address.
             </p>
             {paused && (
                 <p>Email delivery is paused. You can still save your preference.</p>
@@ -132,10 +133,7 @@ export function EmailReminders({ owner, zone }: { owner: string; zone: string })
                                         ))}
                                     </select>
                                 </label>
-                                <p>
-                                    Scheduled for 9 AM ({zone}). Calendar exports use
-                                    their own lead time.
-                                </p>
+                                {!paused && <p>Reminder time: 9 AM ({zone}).</p>}
                             </>
                         )}
                         <Button

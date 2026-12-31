@@ -206,8 +206,8 @@ export default function Settings() {
                         <p>No reminder date to preview.</p>
                     )}
                     <p>
-                        Export again after schedule changes. Your calendar app controls
-                        alerts. Subtotal sends no email or push alerts.
+                        Your calendar app controls alerts for exported events. Export
+                        again after schedule changes.
                     </p>
                     <CalendarExport
                         workspace={workspace}

@@ -1334,3 +1334,28 @@ test("email preferences reject a different owner and unsupported lead", async ({
     expect(statuses).toEqual([401, 400]);
     expect(reminder.enabled).toBe(false);
 });
+
+test("email settings show the delivery state returned on read and save", async ({
+    page,
+}) => {
+    await page.route("**/api/reminders", async (route) => {
+        const change = route.request().postDataJSON().change;
+        await route.fulfill({
+            headers: { "X-Reminder-Delivery": change ? "paused" : "enabled" },
+            json: {
+                enabled: true,
+                lead: change?.lead ?? 2,
+                version: crypto.randomUUID(),
+            },
+        });
+    });
+    await page.goto("/sign-in?next=/app/settings");
+    await page.getByText("Continue with Google").click();
+    await expect(page.getByText(/Reminder time: 9 AM/)).toBeVisible();
+    await page.getByLabel("Email notice period").selectOption("7");
+    await page.getByRole("button", { name: "Save email preference" }).click();
+    await expect(page.getByText("Email preference saved.")).toBeVisible();
+    await expect(page.getByText(/Email delivery is paused/)).toBeVisible();
+    await expect(page.getByText(/9 AM|Subtotal sends no email/)).toHaveCount(0);
+    await expect(page.getByLabel("Email notice period")).toHaveValue("7");
+});

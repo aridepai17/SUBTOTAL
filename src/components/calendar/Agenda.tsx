@@ -105,7 +105,10 @@ export function AgendaSummary({
         return (
             <aside className="agenda-empty shell-panel">
                 <h2>Your calendar is clear</h2>
-                <p>Choose a billing date or start tracking a plan today.</p>
+                <p>
+                    Pick a date on the calendar or add a plan below. You can also import a
+                    Subtotal backup.
+                </p>
                 <button onClick={add}>Add your first subscription →</button>
                 <Link className="underline" href="/app/settings#import">
                     Import backup

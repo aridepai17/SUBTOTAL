@@ -140,7 +140,7 @@ function List() {
                 {!w.plans.length ? (
                     <Blank
                         title="No subscriptions yet"
-                        copy="Add a subscription to track your first renewal."
+                        copy="Enter a service, its price and the next billing date to see your first renewal."
                     >
                         <WorkspaceAddButton>Add your first plan</WorkspaceAddButton>
                         <TextLink href="/app/settings#import">Import backup</TextLink>

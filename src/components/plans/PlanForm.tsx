@@ -450,7 +450,11 @@ export function PlanForm(props: Props) {
                         )}
                     </>
                 )}
-                {error && <p role="alert">{error}</p>}
+                {error && (
+                    <p className="plan-error" role="alert">
+                        {error}
+                    </p>
+                )}
                 {download && (
                     <Button
                         variant="secondary"

@@ -4,3 +4,6 @@ tests/reference.mjs
 tests/fixtures/
 SUBTOTAL.md
 CONTRIBUTING.md
+
+# Supabase CLI generated files
+supabase/.temp/

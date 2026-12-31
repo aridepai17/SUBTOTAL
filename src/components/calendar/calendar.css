@@ -52,6 +52,8 @@
     box-shadow: var(--small-shadow);
 }
 .cal-toolbar button:first-of-type {
+    flex: none;
+    white-space: nowrap;
     font-size: 14px;
     padding-inline: 10px;
 }
@@ -304,7 +306,7 @@ a.cal-charge span {
         padding-block: 8px;
     }
     .workspace:has(.cal-board) .shell-main {
-        height: max(160px, calc(100dvh - 66px - var(--bar) - 80px));
+        height: max(160px, calc(100dvh - 66px - var(--bar)));
         overflow-y: auto;
         width: 100%;
         padding: 16px 16px 12px;

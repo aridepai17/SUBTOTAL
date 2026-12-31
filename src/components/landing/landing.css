@@ -553,9 +553,26 @@
     }
 }
 @media (max-width: 409px) {
+    .public header {
+        padding-block: 10px;
+        gap: 8px;
+    }
     .public header .primary {
-        width: 100%;
-        text-align: center;
+        font-size: 12px;
+        padding-inline: 6px;
+        min-height: 44px;
+    }
+}
+@media (max-width: 374px) {
+    .public header .word span {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+    .public header .word svg {
+        width: 36px;
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -566,5 +583,110 @@
     .question > div,
     .question span:before {
         transition: none;
+    }
+}
+
+.public .hero > .wrap {
+    padding-top: clamp(40px, 5vw, 72px);
+}
+.hero > .wrap > p {
+    max-width: 680px;
+    text-wrap: balance;
+    margin: 16px auto;
+}
+.hero > .wrap > .actions {
+    margin: 18px auto 8px;
+}
+.hero .preview {
+    margin-top: 32px;
+}
+.price-story > div {
+    min-width: 0;
+}
+.price-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 20px;
+}
+.price-options button {
+    flex: 1;
+    min-height: 46px;
+    padding: 6px;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+.price-options button[aria-pressed="true"] {
+    background: var(--action);
+    color: var(--on-action);
+}
+.price-result {
+    display: grid;
+    padding-left: 16px;
+    border-left: 5px solid var(--action);
+    font-size: 15px;
+    font-weight: 700;
+}
+.price-result strong {
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+    .public .hero > .wrap {
+        padding-top: 24px;
+    }
+    .hero > .wrap > .actions {
+        gap: 6px 14px;
+        font-size: 14px;
+        margin: 12px auto 6px;
+    }
+    .hero .actions .primary {
+        padding: 10px 12px;
+    }
+    .hero .preview {
+        margin-top: 22px;
+    }
+    .hero .preview-bar {
+        padding-block: 10px;
+    }
+    .hero .preview-bar h2 {
+        margin: 0;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .price-story .stacked span {
+        transition: height 180ms ease-out;
+    }
+    .price-options button {
+        transition: transform 120ms ease-out;
+    }
+    .price-options button:active {
+        transform: translateY(2px);
+    }
+    @media (hover: hover) {
+        .price-options button:not([aria-pressed="true"]):hover {
+            box-shadow: var(--small-shadow);
+            transform: translateY(-2px);
+        }
+    }
+}
+@media (max-width: 374px) {
+    .preview-bar {
+        gap: 6px;
+        padding-inline: 10px;
+    }
+    .public .preview-bar h2 {
+        font-size: 19px;
+    }
+    .preview .sticker {
+        font-size: 12px;
+        padding-inline: 7px;
+    }
+    .preview .cal-toolbar h2 {
+        font-size: 14px;
     }
 }

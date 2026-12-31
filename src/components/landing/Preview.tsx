@@ -3,6 +3,8 @@ import { useState, useRef, useEffect } from "react";
 import { CalendarExport } from "../calendar/CalendarExport";
 import { MonthBoard } from "../calendar/MonthBoard";
 import { calendarMonth, shift, validMonth } from "../calendar/month";
+import { forecastOn } from "../../domain/forecasts";
+import { priceOn } from "../../domain/occurrences";
 import { demo } from "../../fixtures/samples";
 import { upcomingAgenda } from "../../domain/agenda";
 import { addDays } from "../../domain/recurrence";
@@ -212,6 +214,74 @@ export function Preview({ workspace: custom }: { workspace?: Workspace }) {
         </div>
     );
 }
+const sample = demo.workspace;
+const spotify = sample.plans.find((plan) => plan.serviceKey === "spotify")!;
+const basePrice = priceOn(spotify, today);
+const original = forecastOn(sample, today);
+const formatPrice = (value: number) => money(value, sample.currency);
+
+export function PriceStory() {
+    const [increase, setIncrease] = useState(0);
+    const scenario =
+        increase === 0
+            ? sample
+            : {
+                  ...sample,
+                  plans: sample.plans.map((plan) =>
+                      plan.id !== spotify.id
+                          ? plan
+                          : {
+                                ...plan,
+                                prices: [
+                                    ...plan.prices,
+                                    {
+                                        effectiveFrom: today.slice(0, 7) + "-01",
+                                        amountMinor: basePrice + increase,
+                                    },
+                                ],
+                            },
+                  ),
+              };
+    const annual = forecastOn(scenario, today).annual;
+    return (
+        <article className="price-story">
+            <div>
+                <h3>What does a price hike cost?</h3>
+                <p>
+                    Try a different Spotify price for December. Earlier months stay the
+                    same. Only this example changes.
+                </p>
+                <div
+                    role="group"
+                    aria-label="Sample Spotify monthly price"
+                    className="price-options"
+                >
+                    {[0, 200, 500].map((step) => (
+                        <button
+                            key={step}
+                            type="button"
+                            aria-pressed={step === increase}
+                            onClick={() => setIncrease(step)}
+                        >
+                            {formatPrice(basePrice + step)}
+                        </button>
+                    ))}
+                </div>
+                <div className="price-result" role="status" aria-atomic="true">
+                    <span>Estimated yearly total</span>
+                    <strong>{formatPrice(annual)}</strong>
+                    <span>
+                        {increase
+                            ? formatPrice(annual - original.annual) + " more per year"
+                            : "Original sample price"}
+                    </span>
+                </div>
+            </div>
+            <History workspace={scenario} />
+        </article>
+    );
+}
+
 export function History({ workspace = demo.workspace }: { workspace?: Workspace }) {
     const months = Array.from({ length: 6 }, (_, i) =>
         calendarMonth(workspace, shift(today.slice(0, 7), i - 5), today),
@@ -258,15 +328,24 @@ export function History({ workspace = demo.workspace }: { workspace?: Workspace 
                     </span>
                 ))}
             </div>
-            {workspace.plans.flatMap((p) =>
-                p.prices.slice(1).map((price, i) => (
-                    <p key={p.id + price.effectiveFrom}>
-                        {price.effectiveFrom} · {p.name}{" "}
-                        {money(p.prices[i].amountMinor, workspace.currency)} →{" "}
+            {workspace.plans
+                .flatMap((plan) =>
+                    plan.prices.slice(1).map((price, i) => ({
+                        plan,
+                        price,
+                        previous: plan.prices[i].amountMinor,
+                    })),
+                )
+                .sort((a, b) =>
+                    a.price.effectiveFrom.localeCompare(b.price.effectiveFrom),
+                )
+                .map(({ plan, price, previous }) => (
+                    <p key={plan.id + price.effectiveFrom}>
+                        {price.effectiveFrom} · {plan.name}{" "}
+                        {money(previous, workspace.currency)} →{" "}
                         {money(price.amountMinor, workspace.currency)}
                     </p>
-                )),
-            )}
+                ))}
         </figure>
     );
 }

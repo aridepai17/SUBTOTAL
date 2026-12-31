@@ -148,3 +148,10 @@
         width: 100%;
     }
 }
+
+.settings .shell-panel > a {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 44px;
+}

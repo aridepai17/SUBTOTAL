@@ -15,6 +15,7 @@ export function EmailReminders({ owner, zone }: { owner: string; zone: string })
     const [message, say] = useState("");
     const [loading, load] = useState(true);
     const [reload, refresh] = useState(0);
+    const [paused, setPaused] = useState(false);
     const [saving, save] = useState(false);
     useEffect(() => {
         const controller = new AbortController();
@@ -32,6 +33,7 @@ export function EmailReminders({ owner, zone }: { owner: string; zone: string })
                 if (!response.ok) throw Error();
                 const value = emailReminder.parse(await response.json());
                 if (controller.signal.aborted) return;
+                setPaused(response.headers.get("X-Reminder-Delivery") === "paused");
                 setSaved(value);
                 setDraft(value);
                 say("");
@@ -82,9 +84,12 @@ export function EmailReminders({ owner, zone }: { owner: string; zone: string })
         <section className="shell-panel" aria-label="Email reminders">
             <h2>Email reminders</h2>
             <p>
-                Choose whether to receive renewal and trial reminders when email delivery
-                launches. No emails are sent yet.
+                Get renewal and trial reminders at your verified account email. You can
+                unsubscribe from any reminder.
             </p>
+            {paused && (
+                <p>Email delivery is paused. You can still save your preference.</p>
+            )}
             {loading ? (
                 <p>Loading email preferences…</p>
             ) : (

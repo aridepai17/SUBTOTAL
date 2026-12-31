@@ -11,3 +11,6 @@ next-env.d.ts
 .vercel/
 .DS_Store
 *.log
+
+# Supabase CLI generated files
+supabase/.temp/

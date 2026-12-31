@@ -143,12 +143,25 @@
         bottom: calc(90px + env(safe-area-inset-bottom, 0px));
     }
 }
-@media (max-width: 767px) {
+@media (prefers-reduced-motion: no-preference) {
     .plan-notice {
-        bottom: calc(155px + env(safe-area-inset-bottom, 0px));
+        animation: notice-arrive 150ms ease-out;
+    }
+    @keyframes notice-arrive {
+        from {
+            opacity: 0;
+            transform: translateY(5px);
+        }
     }
 }
 .plan-form .custom-tile {
     grid-template-columns: 38px 1fr 64px;
     align-items: center;
+}
+.plan-error {
+    padding: 12px;
+    border-left: 4px solid var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+    font-weight: 650;
+    overflow-wrap: anywhere;
 }

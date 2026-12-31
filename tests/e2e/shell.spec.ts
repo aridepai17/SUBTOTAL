@@ -35,7 +35,7 @@ test("guest Settings respects the bottom inset at compact widths", async ({ page
         page.getByRole("heading", { name: "Guest workspace", exact: true }),
     ).toBeVisible();
     await page.addStyleTag({ content: ".workspace{--safe:34px}" });
-    for (const width of [320, 375, 851, 1024, 1280]) {
+    for (const width of [320, 375, 399, 400, 767, 768, 851, 1024, 1280]) {
         await page.setViewportSize({ width, height: 500 });
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const bounds = await page.evaluate(() => {
@@ -44,17 +44,22 @@ test("guest Settings respects the bottom inset at compact widths", async ({ page
             return {
                 width: document.documentElement.scrollWidth,
                 nav: rect(".shell-nav").top,
-                add: rect(".shell-add").bottom,
+                add: rect(".shell-add").toJSON(),
+                settings: rect(".shell-nav a:last-child").right,
                 content: rect("dl").bottom,
             };
         });
         expect(bounds.width).toBeLessThanOrEqual(width);
         if (width < 1024) {
             expect(bounds.nav).toBe(396);
-            expect(bounds.add).toBeLessThan(bounds.nav);
-            expect(bounds.content).toBeLessThan(
-                width < 768 ? bounds.add - 46 : bounds.nav,
-            );
+            if (width < 768) {
+                expect(bounds.add.top).toBeGreaterThanOrEqual(bounds.nav);
+                expect(bounds.add.bottom).toBeLessThanOrEqual(500 - 34);
+                expect(bounds.add.left).toBeGreaterThan(bounds.settings);
+                expect(bounds.add.width).toBeGreaterThanOrEqual(44);
+                expect(bounds.add.height).toBeGreaterThanOrEqual(44);
+            } else expect(bounds.add.bottom).toBeLessThan(bounds.nav);
+            expect(bounds.content).toBeLessThan(bounds.nav);
         } else expect(bounds.nav).toBeLessThan(75);
     }
     await page.setViewportSize({ width: 375, height: 600 });

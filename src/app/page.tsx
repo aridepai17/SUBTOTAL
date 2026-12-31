@@ -5,7 +5,7 @@ import ReceiptMark from "../components/ReceiptMark";
 import ThemePicker from "../components/theme/ThemePicker";
 import UpcomingSample from "../components/UpcomingSample";
 import { Entry, Questions, Jump } from "../components/landing/Controls";
-import { Preview, History } from "../components/landing/Preview";
+import { Preview, PriceStory } from "../components/landing/Preview";
 import { demo } from "../fixtures/samples";
 import { forecast } from "../domain/forecasts";
 import { upcomingAgenda } from "../domain/agenda";
@@ -20,7 +20,7 @@ function Brand() {
     return (
         <div className="word">
             <ReceiptMark />
-            Subtotal
+            <span>Subtotal</span>
         </div>
     );
 }
@@ -54,10 +54,8 @@ export default function Home() {
                             <span>before it catches you.</span>
                         </h1>
                         <p>
-                            That free trial ends on Saturday. Your yearly plan renews next
-                            week.
-                            <br />
-                            See it all on one subscription calendar.
+                            See renewals, trial deadlines and upcoming costs on one
+                            calendar.
                         </p>
                         <div className="actions">
                             <Link className="primary" href="/demo">
@@ -65,9 +63,7 @@ export default function Home() {
                             </Link>
                             <Jump id="calendar">See what it does ↓</Jump>
                         </div>
-                        <small>
-                            Free to use · No sign-in needed · Optional account sync
-                        </small>
+                        <small>Free to use · No sign-in needed</small>
                         <Preview />
                         <Link className="primary" prefetch={false} href="/app">
                             Start my own list →
@@ -111,16 +107,7 @@ export default function Home() {
                             </div>
                             <UpcomingSample />
                         </article>
-                        <article>
-                            <div>
-                                <h3>Spot a price hike.</h3>
-                                <p>
-                                    Follow each service across six months. A dated price
-                                    change keeps earlier charges at their original rate.
-                                </p>
-                            </div>
-                            <History />
-                        </article>
+                        <PriceStory />
                     </div>
                 </section>
                 <section>

@@ -360,3 +360,12 @@
         transform: translateY(4px);
     }
 }
+
+.in-empty > div:last-child {
+    padding-inline: 16px;
+}
+.in-empty a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}

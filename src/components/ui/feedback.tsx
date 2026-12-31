@@ -22,7 +22,7 @@ export function ErrorPanel({ message, retry }: { message: string; retry: () => v
             role="alert"
             className="flex flex-wrap items-center justify-between gap-4 rounded border-2 border-danger p-4"
         >
-            {message}
+            <span className="flex-1 min-w-40 font-semibold">{message}</span>
             <Button variant="secondary" onClick={retry}>
                 Try again
             </Button>
@@ -31,11 +31,13 @@ export function ErrorPanel({ message, retry }: { message: string; retry: () => v
 }
 export function Skeleton() {
     return (
-        <div role="status" className="grid gap-3 motion-safe:animate-pulse">
-            <span className="sr-only">Loading</span>
-            {[1, 2, 3].map((i) => (
-                <div key={i} className="h-10 rounded bg-muted/20" />
-            ))}
+        <div role="status" className="mx-auto grid w-full max-w-3xl gap-3 p-5">
+            <span className="text-sm font-bold">Loading…</span>
+            <div aria-hidden="true" className="grid gap-3 motion-safe:animate-pulse">
+                <div className="h-7 w-2/5 rounded bg-muted/20" />
+                <div className="h-20 rounded bg-muted/15" />
+                <div className="h-10 w-3/4 rounded bg-muted/15" />
+            </div>
         </div>
     );
 }

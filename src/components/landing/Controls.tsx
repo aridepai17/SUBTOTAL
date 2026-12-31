@@ -11,8 +11,8 @@ export function Entry() {
                 .catch(() => {});
     }, []);
     return (
-        <Link prefetch={false} className="primary" href={returning ? "/app" : "/demo"}>
-            {returning ? "Open the app" : "Try demo"} →
+        <Link prefetch={false} className="primary" href="/app">
+            {returning ? "Open the app" : "My calendar"} →
         </Link>
     );
 }
@@ -58,7 +58,7 @@ const questions = [
     ],
     [
         "Will I get reminders?",
-        "Use Add to calendar and import the downloaded file. Your calendar app controls alerts. There are no email or push reminders. Cancel trials directly with the provider.",
+        "Use Add to calendar and import the file for alerts from your calendar app. Signed in? Open Settings to save email reminder preferences and check whether delivery is paused. Cancel trials with the provider.",
     ],
     [
         "What happens when prices change?",

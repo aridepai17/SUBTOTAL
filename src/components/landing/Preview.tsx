@@ -31,6 +31,7 @@ export function Preview({ workspace: custom }: { workspace?: Workspace }) {
     const grid = calendarMonth(workspace, month, today);
     const rolling = upcomingAgenda(workspace, today);
     const { rows, total } = upcoming ? rolling : grid;
+    const day = selected ? grid.cells.find((cell) => cell?.date === selected) : null;
     const due = rolling.rows[0]?.date;
     const reminder = due && reminderDate(due, workspace.preferences.alertDays);
     const format = (n: number) => money(n, workspace.currency);
@@ -86,22 +87,46 @@ export function Preview({ workspace: custom }: { workspace?: Workspace }) {
                 <span className="sticker">Sample data</span>
             </div>
             <div className="preview-grid">
-                <MonthBoard
-                    {...{
-                        workspace,
-                        grid,
-                        month,
-                        today,
-                        cursor,
-                        selected,
-                        direction,
-                        move,
-                        step,
-                        setCursor,
-                        choose,
-                    }}
-                    active={cursor}
-                />
+                <div className="preview-month">
+                    <MonthBoard
+                        {...{
+                            workspace,
+                            grid,
+                            month,
+                            today,
+                            cursor,
+                            selected,
+                            direction,
+                            move,
+                            step,
+                            setCursor,
+                            choose,
+                        }}
+                        active={cursor}
+                    />
+                    <div className="day-summary" role="status" aria-atomic="true">
+                        {day ? (
+                            <>
+                                <time dateTime={day.date}>
+                                    {compactDate(
+                                        day.date,
+                                        workspace.preferences.dateFormat,
+                                    )}
+                                </time>
+                                <span>
+                                    {day.charges.length
+                                        ? day.charges.map((row) => row.name).join(", ")
+                                        : "No scheduled charges"}
+                                </span>
+                                {day.charges.length > 0 && (
+                                    <strong>{format(day.total)}</strong>
+                                )}
+                            </>
+                        ) : (
+                            "Select a date to see its scheduled charges."
+                        )}
+                    </div>
+                </div>
                 <section aria-label="Sample charges" className="ledger">
                     <div className="switcher">
                         {["Month", "Next 30 days"].map((name, i) => (
@@ -124,7 +149,7 @@ export function Preview({ workspace: custom }: { workspace?: Workspace }) {
                                 : grid.until <= today
                                   ? "Elapsed total"
                                   : "Month total"}{" "}
-                            · {rows.length} charges
+                            · {rows.length} {rows.length === 1 ? "charge" : "charges"}
                         </span>
                         <strong>{format(total)}</strong>
                         {!upcoming && grid.from <= today && today < grid.until && (
@@ -167,9 +192,6 @@ export function Preview({ workspace: custom }: { workspace?: Workspace }) {
                             {displayDate(reminder, prefs.dateFormat)} for the{" "}
                             {displayDate(due, prefs.dateFormat)} renewal.
                         </p>
-                    )}
-                    {selected && !rows.some((r) => r.date === selected) && (
-                        <p role="status">No charges on {selected}.</p>
                     )}
                     {rows.some((r) => r.trialConversion) && (
                         <details>

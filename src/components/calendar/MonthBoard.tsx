@@ -95,7 +95,9 @@ export function MonthBoard({
                                 ", " +
                                 amount(c.total) +
                                 ", " +
-                                when
+                                when +
+                                (count ? ", " + c.charges[0].name : "") +
+                                (count > 1 ? " +" + (count - 1) + " more" : "")
                             }
                             aria-current={c.date === today ? "date" : undefined}
                             aria-haspopup={dialog ? "dialog" : undefined}
@@ -111,21 +113,24 @@ export function MonthBoard({
                             }}
                             onClick={(e) => choose(c.date, e.currentTarget)}
                         >
-                            <span className="cal-num">{Number(c.date.slice(-2))}</span>
+                            <span className="cal-num">
+                                {workspace.context.kind === "demo"
+                                    ? Number(c.date.slice(-2))
+                                    : c.date.slice(-2)}
+                            </span>
                             {count > 0 && (
                                 <>
-                                    <span className="cal-marks">
+                                    <span className="cal-marks" aria-hidden="true">
                                         <b
                                             style={{
                                                 background: tiles.get(
                                                     c.charges[0].planId,
                                                 ),
                                             }}
-                                        >
-                                            {Array.from(
+                                            data-initial={Array.from(
                                                 c.charges[0].name,
                                             )[0].toUpperCase()}
-                                        </b>
+                                        />
                                         {count > 1 && <strong>+{count - 1}</strong>}
                                     </span>
                                     {c.date > today && <i />}

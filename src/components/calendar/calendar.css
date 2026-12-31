@@ -119,6 +119,9 @@
     gap: 3px;
     font-size: 13px;
 }
+.cal-marks b::before {
+    content: attr(data-initial);
+}
 .cal-marks b {
     display: grid;
     place-items: center;

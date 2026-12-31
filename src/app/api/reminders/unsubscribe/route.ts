@@ -1,3 +1,4 @@
+import { monitored } from "../../../../lib/observability/server";
 import { z } from "zod";
 import { database, rpc } from "../../../../lib/mail/server";
 import { readBytes } from "../../../../lib/security/requests";
@@ -23,7 +24,7 @@ export function GET() {
         '<p>Turn off all renewal and trial reminder emails?</p><form method="post"><button name="List-Unsubscribe" value="One-Click" style="background:black;color:white;padding:14px 20px;font:inherit">Unsubscribe</button></form>',
     );
 }
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
     const token = z.uuid().safeParse(new URL(req.url).searchParams.get("token"));
     if (!token.success) return page("Invalid link.", 400);
     const bytes = await readBytes(req, 4096);
@@ -46,3 +47,5 @@ export async function POST(req: Request) {
         return page("Could not update reminders. Please try again.", 503);
     }
 }
+
+export const POST = monitored("unsubscribe", handlePOST);

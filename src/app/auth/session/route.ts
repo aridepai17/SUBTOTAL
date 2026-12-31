@@ -1,3 +1,4 @@
+import { monitored } from "../../../lib/observability/server";
 import { admit, readObject } from "../../../lib/security/requests";
 import { clerkSession, clerkExit } from "../../../lib/clerk/server";
 import { clerkEnabled } from "../../../lib/clerk/mode";
@@ -5,7 +6,7 @@ import { accountOwner } from "../../../lib/supabase/identity";
 import type { NextRequest } from "next/server";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
     const config = configuration();
     if (!config) return json({ state: "disabled" });
     const rejected = await admit(req, config, "session");
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
     }
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
     const config = configuration();
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
     const denied = await admit(req, config, "exit");
@@ -74,3 +75,7 @@ export async function POST(req: NextRequest) {
         return json({ error: "retry" }, 503);
     }
 }
+
+export const GET = monitored("session", handleGET);
+
+export const POST = monitored("session", handlePOST);

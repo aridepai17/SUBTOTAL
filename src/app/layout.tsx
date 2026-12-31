@@ -1,3 +1,4 @@
+import { Telemetry } from "../components/Telemetry";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkEnabled } from "../lib/clerk/mode";
 import { ClerkSessionEvents } from "./sign-in/ClerkSessionEvents";
@@ -26,6 +27,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </head>
             <body>
                 <VisualViewport />
+                {(process.env.NEXT_PUBLIC_SUBTOTAL_TELEMETRY === "true" ||
+                    process.env.NEXT_PUBLIC_SUBTOTAL_ANALYTICS === "true") && (
+                    <Telemetry />
+                )}
                 {clerkEnabled ? (
                     <ClerkProvider
                         signInUrl="/sign-in"

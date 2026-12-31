@@ -47,6 +47,15 @@ jobs:
               run: pnpm exec playwright test tests/e2e/brand.spec.ts --workers=1 --forbid-only
               env:
                   SUBTOTAL_EXPECTED_ORIGIN: https://subtotal.example
+            - name: Verify analytics without browser error reporting
+              env:
+                  NEXT_PUBLIC_SUBTOTAL_AUTH: supabase
+                  NEXT_PUBLIC_SUBTOTAL_ANALYTICS: "true"
+                  NEXT_PUBLIC_SUBTOTAL_TELEMETRY: "false"
+                  SUBTOTAL_OBSERVABILITY: "true"
+              run: |
+                  pnpm build
+                  pnpm exec playwright test tests/e2e/observability.spec.ts --workers=1 --forbid-only
     database:
         runs-on: ubuntu-24.04
         timeout-minutes: 10

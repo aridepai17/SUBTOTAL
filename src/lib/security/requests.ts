@@ -7,6 +7,7 @@ const limits = {
     callback: 30,
     session: 240,
     workspace: 180,
+    events: 60,
     exit: 20,
     delete: 5,
 };

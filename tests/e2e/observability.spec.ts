@@ -6,12 +6,16 @@ test("health is uncached and exposes no deployment details", async ({ request })
     expect(r.headers()["cache-control"]).toContain("no-store");
     expect(await r.json()).toEqual({ service: "subtotal", status: "ok" });
 });
-test("browser reports use fixed categories and omit private details", async ({
+test("browser flags independently report views and errors without private details", async ({
     page,
 }) => {
     const enabled = process.env.NEXT_PUBLIC_SUBTOTAL_TELEMETRY === "true";
     const analytics = process.env.NEXT_PUBLIC_SUBTOTAL_ANALYTICS === "true";
     const sent: unknown[] = [];
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, "doNotTrack", { value: "0" });
+        Object.defineProperty(navigator, "globalPrivacyControl", { value: false });
+    });
     await page.route("**/api/events", async (route) => {
         const req = route.request();
         const headers = await req.allHeaders();
@@ -25,23 +29,34 @@ test("browser reports use fixed categories and omit private details", async ({
     await page
         .context()
         .addCookies([{ url: "http://127.0.0.1:3100", name: "fake", value: "private" }]);
+    const hydrated = page.waitForResponse("**/auth/session");
     await page.goto("/?code=private");
+    await hydrated;
     await page.waitForLoadState("networkidle");
+    if (analytics) await expect.poll(() => sent.length).toBe(1);
     await page.evaluate(() => {
-        for (let i = 0; i < 2; i++)
+        for (let i = 0; i < 2; i++) {
             window.dispatchEvent(
                 new ErrorEvent("error", { message: "private@example.org" }),
             );
+            window.dispatchEvent(new Event("unhandledrejection"));
+        }
     });
-    if (enabled) await expect.poll(() => sent.length).toBe(analytics ? 2 : 1);
+    const expected = [
+        ...(analytics ? ["view"] : []),
+        ...(enabled ? ["browser_error", "unhandled_rejection"] : []),
+    ];
+    if (expected.length) await expect.poll(() => sent.length).toBe(expected.length);
     await page.waitForLoadState("networkidle");
-    const expected = enabled ? [...(analytics ? ["view"] : []), "browser_error"] : [];
+    expect(sent).toHaveLength(expected.length);
     expect(sent).toEqual(
-        expected.map((kind) => ({
-            body: { kind, area: "home" },
-            cookie: undefined,
-            referrer: undefined,
-        })),
+        expect.arrayContaining(
+            expected.map((kind) => ({
+                body: { kind, area: "home" },
+                cookie: undefined,
+                referrer: undefined,
+            })),
+        ),
     );
 });
 test("browser privacy opt-out suppresses reporting", async ({ page }) => {

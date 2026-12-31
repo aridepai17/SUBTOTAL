@@ -37,6 +37,7 @@ export function Telemetry() {
         last.current = area;
     }, [path]);
     useEffect(() => {
+        if (process.env.NEXT_PUBLIC_SUBTOTAL_TELEMETRY !== "true") return;
         const seen = new Set<string>();
         function once(kind: "browser_error" | "unhandled_rejection") {
             const area = screen(location.pathname);

@@ -83,3 +83,23 @@ it("preserves responses when the logger fails and ignores expected 4xx statuses"
         status: 503,
     });
 });
+
+it("honors browser event switches independently at collection", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const kinds = ["browser_error", "unhandled_rejection"] as const;
+    vi.stubEnv("NEXT_PUBLIC_SUBTOTAL_ANALYTICS", "true");
+    vi.stubEnv("NEXT_PUBLIC_SUBTOTAL_TELEMETRY", "false");
+    expect((await post(view)).status).toBe(204);
+    for (const kind of kinds)
+        expect((await post({ kind, area: "settings" })).status).toBe(204);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+    vi.stubEnv("NEXT_PUBLIC_SUBTOTAL_ANALYTICS", "false");
+    vi.stubEnv("NEXT_PUBLIC_SUBTOTAL_TELEMETRY", "true");
+    expect((await post(view)).status).toBe(204);
+    for (const kind of kinds)
+        expect((await post({ kind, area: "settings" })).status).toBe(204);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(2);
+});

@@ -27,7 +27,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </head>
             <body>
                 <VisualViewport />
-                {process.env.NEXT_PUBLIC_SUBTOTAL_TELEMETRY === "true" && <Telemetry />}
+                {(process.env.NEXT_PUBLIC_SUBTOTAL_TELEMETRY === "true" ||
+                    process.env.NEXT_PUBLIC_SUBTOTAL_ANALYTICS === "true") && (
+                    <Telemetry />
+                )}
                 {clerkEnabled ? (
                     <ClerkProvider
                         signInUrl="/sign-in"

@@ -19,8 +19,9 @@ export async function POST(req: Request) {
     const parsed = input.safeParse(raw);
     if (!parsed.success) return json({ error: "event" }, 400);
     if (
-        parsed.data.kind === "view" &&
-        process.env.NEXT_PUBLIC_SUBTOTAL_ANALYTICS !== "true"
+        parsed.data.kind === "view"
+            ? process.env.NEXT_PUBLIC_SUBTOTAL_ANALYTICS !== "true"
+            : process.env.NEXT_PUBLIC_SUBTOTAL_TELEMETRY !== "true"
     )
         return empty();
     const denied = await admit(req, config, "events");

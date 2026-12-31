@@ -14,7 +14,7 @@ export function configuration() {
     const key = process.env.SUPABASE_PUBLISHABLE_KEY;
     if (site && url && key?.startsWith("sb_publishable_")) return { site, url, key };
 }
-export function sameSite(req: NextRequest, site: string) {
+export function sameSite(req: Request, site: string) {
     return (
         req.headers.get("origin") === site &&
         req.headers.get("content-type")?.split(";")[0] === "application/json"

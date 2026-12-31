@@ -1,3 +1,4 @@
+import { monitored } from "../../../../lib/observability/server";
 import { Webhook } from "standardwebhooks";
 import { z } from "zod";
 import { readBytes } from "../../../../lib/security/requests";
@@ -20,7 +21,7 @@ const event = z.object({
         tags: z.object({ subtotal_delivery: z.uuid() }),
     }),
 });
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
     const key = process.env.RESEND_WEBHOOK_SECRET;
     if (!key?.startsWith("whsec_")) return json({ error: "disabled" }, 503);
     const bytes = await readBytes(req, 262144);
@@ -53,3 +54,5 @@ export async function POST(req: Request) {
         return json({ error: "unavailable" }, 503);
     }
 }
+
+export const POST = monitored("resend", handlePOST);

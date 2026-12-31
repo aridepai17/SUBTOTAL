@@ -1,9 +1,10 @@
+import { monitored, record } from "../../../../lib/observability/server";
 import { timingSafeEqual } from "node:crypto";
 import { database, settings, send } from "../../../../lib/mail/server";
 import { json } from "../../../../lib/supabase/server";
 
 export const maxDuration = 60;
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
     const secret = process.env.REMINDER_CRON_SECRET;
     if (!secret || secret.length < 32) return json({ error: "disabled" }, 503);
     const supplied = Buffer.from(req.headers.get("authorization") ?? "");
@@ -22,8 +23,12 @@ export async function POST(req: Request) {
             counts[outcome]++;
             if (outcome === "retry") break;
         }
+        if (counts.failed) record({ kind: "mail_failed", area: "worker" });
+        if (counts.retry) record({ kind: "mail_retry", area: "worker" });
         return json(counts);
     } catch {
         return json({ error: "unavailable" }, 503);
     }
 }
+
+export const POST = monitored("worker", handlePOST);

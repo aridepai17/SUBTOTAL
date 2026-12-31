@@ -1,3 +1,4 @@
+import { monitored } from "../../../lib/observability/server";
 import { admit, readObject, limited } from "../../../lib/security/requests";
 import { clerkAccount } from "../../../lib/clerk/server";
 import { NextResponse } from "next/server";
@@ -14,7 +15,7 @@ const request = z.strictObject({
     commands: z.array(command).min(1).optional(),
 });
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
     const config = configuration();
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
     const denied = await admit(req, config, "workspace");
@@ -89,3 +90,5 @@ async function legacyAccount(
     if (error || !data.user) return null;
     return { client, commit, owner: await accountOwner(client) };
 }
+
+export const POST = monitored("workspace", handlePOST);

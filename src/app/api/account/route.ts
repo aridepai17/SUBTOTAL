@@ -1,3 +1,4 @@
+import { monitored } from "../../../lib/observability/server";
 import { admit, readObject } from "../../../lib/security/requests";
 import { clerkExit } from "../../../lib/clerk/server";
 import { clerkEnabled } from "../../../lib/clerk/mode";
@@ -6,7 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { configuration, connect, json, sameSite } from "../../../lib/supabase/server";
 import { recent } from "../../../lib/supabase/recent";
-export async function DELETE(req: NextRequest) {
+async function handleDELETE(req: NextRequest) {
     const config = configuration(),
         key = process.env.SUPABASE_SECRET_KEY;
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
@@ -77,3 +78,5 @@ export async function DELETE(req: NextRequest) {
         return json({ error: "retry" }, 503);
     }
 }
+
+export const DELETE = monitored("account", handleDELETE);

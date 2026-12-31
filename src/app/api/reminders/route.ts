@@ -1,3 +1,4 @@
+import { monitored } from "../../../lib/observability/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { emailReminder } from "../../../domain/email-reminders";
@@ -20,7 +21,7 @@ async function legacy(
     return { client, commit, owner: await accountOwner(client) };
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
     const config = configuration();
     if (!config || !sameSite(req, config.site)) return json({ error: "origin" }, 403);
     const denied = await admit(req, config, "workspace");
@@ -63,3 +64,5 @@ export async function POST(req: NextRequest) {
         return json({ error: "unavailable" }, 503);
     }
 }
+
+export const POST = monitored("reminders", handlePOST);

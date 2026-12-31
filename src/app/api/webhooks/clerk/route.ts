@@ -1,3 +1,4 @@
+import { monitored } from "../../../../lib/observability/server";
 import { readBytes } from "../../../../lib/security/requests";
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import { NextRequest } from "next/server";
@@ -5,7 +6,7 @@ import { clerkEnabled } from "../../../../lib/clerk/mode";
 import { configuration, json } from "../../../../lib/supabase/server";
 import { retire } from "../../../../lib/clerk/server";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
     if (!clerkEnabled) return json({ error: "disabled" }, 404);
     const config = configuration();
     if (
@@ -34,3 +35,5 @@ export async function POST(req: NextRequest) {
     }
     return json({ received: true });
 }
+
+export const POST = monitored("clerk", handlePOST);

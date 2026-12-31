@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import type { Workspace, Command } from "../../src/domain/schema";
 import { project } from "../../src/data/mutations";
+import { demo } from "../../src/fixtures/samples";
 let reminder = { enabled: false, lead: 2, version: null as string | null };
 let cloud: Workspace | null = null;
 const receipts = new Map<string, string>();
@@ -1358,4 +1359,66 @@ test("email settings show the delivery state returned on read and save", async (
     await expect(page.getByText(/Email delivery is paused/)).toBeVisible();
     await expect(page.getByText(/9 AM|Subtotal sends no email/)).toHaveCount(0);
     await expect(page.getByLabel("Email notice period")).toHaveValue("7");
+});
+
+test("mobile account calendar fits below changing session notices", async ({ page }) => {
+    cloud = {
+        ...structuredClone(demo.workspace),
+        context: { kind: "account", ownerId },
+    };
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/sign-in?next=/app");
+    await page.getByText("Continue with Google").click();
+    await expect(page.getByText("Signed in · Account sync enabled.")).toBeVisible();
+    await page.goto("/app?month=2026-12");
+    await expect(page.getByText("Account workspace", { exact: true })).toBeVisible();
+    await expect(page.locator(".agenda-row a").last()).toBeVisible();
+    await page.addStyleTag({ content: ".workspace { --safe: 34px; }" });
+
+    const main = page.locator(".shell-main");
+    const nav = page.locator(".shell-nav");
+    const action = main.getByRole("button", { name: "Add to calendar" });
+
+    async function checkLayout(noticeText: string) {
+        const notice = page.locator(".workspace > p").filter({ hasText: noticeText });
+        await expect(notice).toBeVisible();
+        await expect
+            .poll(async () => {
+                const [area, bar, message] = await Promise.all([
+                    main.boundingBox(),
+                    nav.boundingBox(),
+                    notice.boundingBox(),
+                ]);
+                return (
+                    !!area &&
+                    !!bar &&
+                    !!message &&
+                    Math.abs(area.y - (message.y + message.height)) <= 1 &&
+                    Math.abs(area.y + area.height - bar.y) <= 1
+                );
+            })
+            .toBe(true);
+
+        await main.evaluate((el) => {
+            el.scrollTop = el.scrollHeight;
+        });
+        await expect(action).toBeInViewport({ ratio: 0.99 });
+        const [button, bar] = await Promise.all([
+            action.boundingBox(),
+            nav.boundingBox(),
+        ]);
+        expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
+        // Hit-test the last action, not just its geometric visibility.
+        await action.click({ trial: true });
+    }
+
+    await checkLayout("Signed in");
+    await page.setViewportSize({ width: 320, height: 600 });
+    identityUnavailable = true;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await checkLayout("Could not verify your session");
+    identityUnavailable = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await checkLayout("Signed in");
 });

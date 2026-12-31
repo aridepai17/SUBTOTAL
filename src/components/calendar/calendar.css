@@ -305,8 +305,20 @@ a.cal-charge span {
     .cal-toolbar {
         padding-block: 8px;
     }
-    .workspace:has(.cal-board) .shell-main {
-        height: max(160px, calc(100dvh - 66px - var(--bar)));
+    .workspace:has(.cal-board) {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        padding-bottom: var(--bar);
+        /* Allow the shell itself to scroll if the notice leaves too little room. */
+        overflow-y: auto;
+    }
+    .workspace:has(.cal-board) > :not(.shell-main) {
+        flex: none;
+    }
+    .workspace:has(.cal-board) > .shell-main {
+        flex: 1 0 160px;
+        min-height: 0;
         overflow-y: auto;
         width: 100%;
         padding: 16px 16px 12px;
